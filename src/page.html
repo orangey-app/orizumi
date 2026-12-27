@@ -249,8 +249,6 @@ function inlay(s){
 const night=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches;
 function draw(){
   const s=cur();settle(s);wipe();copy(base);if(wet()<1)again();
-  if(tipped()&&String(line)!==String(tip.line)){const e=ends(tip.line);if(e.length>1){g.beginPath();g.moveTo(...e[0]);g.lineTo(...e[1]);g.lineCap='round';
-    g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=.085*fat();g.setLineDash([.001,.15*fat()]);g.stroke();g.strokeStyle='#2f2622';g.lineWidth=.05*fat();g.stroke();g.setLineDash([])}}
   if(line){
     const r=F.fold(s.shape,line,side),e=ends(line),bad=r.reason==='outside';g.lineCap='butt';
     if(r.flap.length){const p=shape(r.flap);
@@ -262,6 +260,9 @@ function draw(){
     if(e.length>1)rule(e[0],e[1],[.09,.07]);
   }else if(a&&hover)rule(a,hover,[]);
   if(st.over&&!st.done&&!st.make){outlined(s);copy(mark);inlay(s)}
+  // the hint: round dots, over the outline, since a fold line often runs along an edge
+  if(tipped()&&String(line)!==String(tip.line)){const e=ends(tip.line);if(e.length>1){g.beginPath();g.moveTo(...e[0]);g.lineTo(...e[1]);g.lineCap='round';
+    g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=.085*fat();g.setLineDash([.001,.15*fat()]);g.stroke();g.strokeStyle='#2f2622';g.lineWidth=.05*fat();g.stroke();g.setLineDash([])}}
   document.querySelectorAll('.dot .d').forEach((d,i)=>{const on=a&&a[0]===i%5&&a[1]===(i/5|0);d.setAttribute('fill',on?'#2f2622':'#fff');d.setAttribute('stroke',on?'#fff':'#2f2622');d.setAttribute('r',(on?.1:.052)*(bolder()?1.45:1));d.parentNode.setAttribute('aria-pressed',!!on)});
   const n=hist.length-1;$('board').classList.toggle('done',st.done);document.body.classList.toggle('noline',!st.over&&!st.make);label(n);
   $('fold').textContent=st.done?'Next shape':'Fold';$('fold').disabled=!st.done&&(busy||!line||!F.fold(s.shape,line,side).ok);$('redo').disabled=busy||!st.re.length;

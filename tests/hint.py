@@ -51,6 +51,12 @@ with P() as p:
     assert 'Matched' in T('#sr');e=[x for x in S()['log'] if x[:3]==[s['lv'],s['id'],s['sy']]][0];assert len(e)==4,e
     # H on the keyboard, the line on the paper, and none left on the next puzzle
     pg.click('#lf');pg.wait_for_timeout(1300);dot((2,2));pg.keyboard.press('h');pg.wait_for_timeout(300);assert T('#sr').startswith('Fold along');pg.wait_for_timeout(300);pg.screenshot(path=OUT/'hint.png');pg.click('#le');assert 'dotted' not in T('#msg')
+    # a hint along an edge of the target has to show on top of its outline
+    pg.click('#openmenu');pg.click('#ask');pg.fill('#code','PYUNJF');pg.keyboard.press('Enter');pg.wait_for_timeout(1300)
+    for _ in range(2):
+        q,r=line(ask());mv=S()['mv'] or [];want=pg.evaluate("n=>Code.read('PYUNJF')[n][1]",len(mv));ok=pg.evaluate(legal,[mv,q,r]);assert fold(q,r,other=ok[0] and want==-1)
+    look="()=>{const c=document.getElementById('art'),k=c.width/4.9,y=Math.round(1.45*k),d=c.getContext('2d').getImageData(Math.round(.6*k),y,Math.round(3.6*k),1).data;let n=0,on=false;for(let i=0;i<d.length;i+=4){const w=d[i+3]>200&&d[i]>200&&d[i+2]>180;if(w&&!on)n++;on=w}return n}"
+    was=pg.evaluate(look);t=ask();pg.wait_for_timeout(300);now=pg.evaluate(look);assert line(t)==((0,1),(4,1)),t;assert now>was+10,(was,now);pg.screenshot(path=OUT/'hint_edge.png')
     # a shape of the player's own
     pg.click('#openmenu');pg.click('#ask');pg.fill('#code','ZHWWK');pg.keyboard.press('Enter');pg.wait_for_timeout(300);assert ask().startswith('Fold along')
     print('mark cleared by a clean solve, H key, own shape: ok');print('errors',errs);assert not errs
