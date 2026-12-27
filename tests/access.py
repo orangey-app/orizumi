@@ -1,4 +1,4 @@
-# Plays with the keyboard alone, and checks plain paper and the page's accessibility (axe-core, if AXE names its file).
+# Plays with the keyboard alone, and checks plain paper, Bolder and the page's accessibility (axe-core, if AXE names its file).
 import os,pathlib
 ROOT=pathlib.Path(__file__).resolve().parent.parent;OUT=ROOT/'tests'/'shots';OUT.mkdir(exist_ok=True)
 BROWSER={'executable_path':os.environ['CHROME']} if os.environ.get('CHROME') else {}   # else Playwright's own Chromium
@@ -52,8 +52,19 @@ with P() as p:
     n=pg.evaluate("()=>{const c=document.getElementById('art'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s={};for(let i=0;i<d.length;i+=4)if(d[i+3]>250){const k=[d[i],d[i+1],d[i+2]].join();s[k]=(s[k]||0)+1}return Object.values(s).filter(v=>v>900).length}")
     pg=new(contrast='more');assert pg.is_checked('#plain');pg=new(forced_colors='active');assert pg.is_checked('#plain')
     print('plain paper: remembered, large flat colours',n,'| on by itself with high contrast')
+    # Bolder: larger text, nothing cut off or overlapping, remembered, on by itself with high contrast
+    for w in(320,375,720,1024,1200):
+        pg=new(w);size=lambda:float(pg.evaluate("parseFloat(getComputedStyle(document.getElementById('fold')).fontSize)"));was=size()
+        pg.evaluate("document.getElementById('bolder').click()");assert size()>was*1.15
+        for q in((0,0),(4,4)):pg.locator(f'.dot[data-i="{q[1]*5+q[0]}"]').focus();pg.keyboard.press('Enter')
+        pg.wait_for_timeout(500);assert pg.is_visible('#flip')
+        bad=pg.evaluate("()=>{const B=['undo','redo','flip','fold','share','openmenu','cnt','lb','lc','ld','le','lf'].map(i=>document.getElementById(i)).filter(e=>e.offsetParent).map(e=>[e.id,e.getBoundingClientRect(),e.scrollWidth-e.clientWidth]),o=[];for(const[a,p,x]of B){if(x>1||p.left<0||p.right>innerWidth+.5)o.push(a);for(const[b,q]of B)if(a<b&&p.left<q.right-1&&q.left<p.right-1&&p.top<q.bottom-1&&q.top<p.bottom-1)o.push(a+'/'+b)}return o}")
+        assert not bad and pg.evaluate('document.documentElement.scrollWidth')<=w,(w,bad);pg.screenshot(path=OUT/f'bolder_{w}.png')
+        pg.reload();pg.wait_for_timeout(700);assert pg.is_checked('#bolder') and size()>was*1.15
+    pg=new(contrast='more');assert pg.is_checked('#bolder')
+    print('bolder: fits at 320, 375, 720, 1024 and 1200 px, remembered | on by itself with high contrast')
     if os.environ.get('AXE'):
-        for k in({},{'color_scheme':'dark'},{'w':375}):
+        for k in({},{'color_scheme':'dark'},{'w':375},{'contrast':'more'},{'contrast':'more','color_scheme':'dark'}):
             pg=new(**k);pg.focus('.dot');pg.evaluate(open(os.environ['AXE']).read())
             for q in((0,0),(4,4)):
                 pg.locator(f'.dot[data-i="{q[1]*5+q[0]}"]').focus();pg.keyboard.press('Enter')

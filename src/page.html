@@ -6,11 +6,13 @@
 <style>/*FONTS*/</style>
 <style>
 /* One warm ground, no boxes. The paper is the only coloured thing, and its colour is the level. */
-:root{color-scheme:light dark;--lv:#ffb183;--bg:light-dark(#fdf8ef,#2d2529);--ink:light-dark(#3a302b,#f8ede1);--soft:light-dark(#75675d,#c9b9b1);--panel:light-dark(#fffdf8,#3a3035)}
+:root{color-scheme:light dark;--lv:#ffb183;--bg:light-dark(#fdf8ef,#2d2529);--ink:light-dark(#3a302b,#f8ede1);--soft:light-dark(#75675d,#c9b9b1);--panel:light-dark(#fffdf8,#3a3035);--off:48%;--t:1;--w:400}
+/* Bolder: larger, heavier text in full ink. The drawing gets its share from fat(). */
+:root.bold{--soft:var(--ink);--off:72%;--t:1.2;--w:600}.bold body{-webkit-text-stroke:.55px currentColor} /* the font's own bold is hardly heavier */
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.6 "Klee One","Segoe Print",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0;font-weight:400}svg,canvas{display:block}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--w) calc(18px*var(--t))/1.6 "Klee One","Segoe Print",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0;font-weight:var(--w)}svg,canvas{display:block}
 button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;cursor:pointer;min-height:44px}
 button:disabled{cursor:default}
 .text{color:var(--soft);transition:color .25s}.text:hover{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
@@ -19,10 +21,10 @@ button:disabled{cursor:default}
 </style></head><body>
 <style>
 header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;max-width:1240px;margin:auto;padding:clamp(28px,5vh,52px) max(24px,6.5vw) clamp(10px,2vh,22px)}
-h1{font-size:clamp(32px,4.4vw,44px);line-height:1.1;letter-spacing:.02em}
+h1{font-size:calc(clamp(32px,4.4vw,44px)*var(--t));line-height:1.1;letter-spacing:.02em}
 main{display:grid;gap:clamp(30px,4.5vh,48px) clamp(36px,7vw,112px);padding:clamp(16px,2.5vh,28px) max(24px,6.5vw) 72px;grid-template:"lv" "goal" "play"/minmax(0,1fr);max-width:1240px;margin:auto}
 #lv{grid-area:lv;display:flex;gap:clamp(12px,2vw,20px)}
-#lv button{flex:0 1 54px;text-align:center;font-size:15px;line-height:1.3;color:var(--soft);transition:color .3s}
+#lv button{flex:0 1 54px;text-align:center;font-size:calc(15px*var(--t));line-height:1.3;color:var(--soft);transition:color .3s}
 #lv canvas{width:100%;height:auto;aspect-ratio:1;margin-bottom:9px;box-shadow:0 1px 2px rgba(60,35,15,.22);transition:transform .35s,box-shadow .35s}
 #lv button:hover canvas{transform:translateY(-2px)}
 #lv [aria-pressed=true]{color:var(--ink)}#lv [aria-pressed=true] canvas{transform:translateY(-5px);box-shadow:0 8px 12px -3px rgba(60,35,15,.38)}
@@ -42,22 +44,22 @@ main{display:grid;gap:clamp(30px,4.5vh,48px) clamp(36px,7vw,112px);padding:clamp
 .bar{display:flex;gap:clamp(14px,3vw,30px);align-items:center;padding:clamp(10px,2.2vh,24px) 9.2% 0}
 .bar .text{flex:none;display:flex;gap:7px;align-items:center;color:var(--ink)}
 .bar svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.bar button:disabled{color:color-mix(in srgb,var(--ink) 48%,var(--bg));text-decoration:none}
+.bar button:disabled{color:color-mix(in srgb,var(--ink) var(--off),var(--bg));text-decoration:none}
 #flip{margin-left:auto;white-space:nowrap}@media(max-width:999px){.bar{position:relative}#flip{position:absolute;top:calc(100% + 4px);right:9.2%}#flip:not([hidden])+#fold{margin-left:auto!important}}#flip[hidden]{display:none}#flip:not([hidden])+#fold{margin-left:0}
-#fold{margin-left:auto;flex:1 1 120px;max-width:200px;white-space:nowrap;min-height:52px;background:var(--lv);color:#2f2622;font-size:20px;box-shadow:0 1px 2px rgba(60,35,15,.2),0 7px 16px -4px rgba(60,35,15,.28);transition:transform .3s,box-shadow .3s,background .4s,color .4s}
+#fold{margin-left:auto;flex:1 1 120px;max-width:200px;white-space:nowrap;min-height:52px;background:var(--lv);color:#2f2622;font-size:calc(20px*var(--t));box-shadow:0 1px 2px rgba(60,35,15,.2),0 7px 16px -4px rgba(60,35,15,.28);transition:transform .3s,box-shadow .3s,background .4s,color .4s}
 #fold:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 1px 2px rgba(0,0,0,.14),0 12px 20px -5px rgba(0,0,0,.28)}
-#fold:disabled{background:transparent;box-shadow:none;color:color-mix(in srgb,var(--ink) 48%,var(--bg))}
+#fold:disabled{background:transparent;box-shadow:none;color:color-mix(in srgb,var(--ink) var(--off),var(--bg))}
 .goal{grid-area:goal;display:grid;grid-template-columns:116px minmax(0,1fr);gap:0 22px;align-content:start}
 #goal{width:100%;grid-row:span 5}
 #name{justify-self:start;letter-spacing:.06em;min-height:36px;overflow-wrap:anywhere;text-align:left}#letters{letter-spacing:.06em}#letters:empty,#name:empty,#share[hidden],#via[hidden]{display:none}#name{margin-right:20px}#share{min-height:36px}
-#via{display:flex;flex-wrap:wrap;gap:0 20px;font-size:16px}#via>*{color:var(--soft);text-decoration:none;min-height:44px;display:flex;align-items:center}#via>:hover{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
-#openf{display:flex;gap:16px;align-items:center}#openf[hidden]{display:none}#code{font:inherit;font-size:17px;letter-spacing:.06em;width:11.5em;min-height:44px;color:var(--ink);background:none;border:0;border-bottom:1.3px solid var(--soft);border-radius:0;padding:0}#code:focus{outline:none;border-bottom-color:var(--ink);box-shadow:0 1px var(--ink)}#code::placeholder{color:var(--soft);opacity:.7}
-#cnt{font-size:clamp(25px,3vw,31px);line-height:1.25}
+#via{display:flex;flex-wrap:wrap;gap:0 20px;font-size:calc(16px*var(--t))}#via>*{color:var(--soft);text-decoration:none;min-height:44px;display:flex;align-items:center}#via>:hover{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+#openf{display:flex;gap:16px;align-items:center}#openf[hidden]{display:none}#code{font:inherit;font-size:calc(17px*var(--t));letter-spacing:.06em;width:11.5em;min-height:44px;color:var(--ink);background:none;border:0;border-bottom:1.3px solid var(--soft);border-radius:0;padding:0}#code:focus{outline:none;border-bottom-color:var(--ink);box-shadow:0 1px var(--ink)}#code::placeholder{color:var(--soft);opacity:.7}
+#cnt{font-size:calc(clamp(25px,3vw,31px)*var(--t));line-height:1.25}
 #msg{min-height:1.6em;color:var(--soft)}#sr,.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.more{color:var(--soft);font-size:16px}.more>div{display:flex;flex-wrap:wrap;gap:0 24px}
+.more{color:var(--soft);font-size:calc(16px*var(--t))}.more>div{display:flex;flex-wrap:wrap;gap:0 24px}
 .more label{display:flex;gap:11px;align-items:center;min-height:44px;cursor:pointer}.more input{appearance:none;width:17px;height:17px;margin:0;border:1.3px solid currentColor;flex:none}.more input:checked{background:currentColor;box-shadow:inset 0 0 0 3px var(--bg)}
 @media(min-width:660px){main{grid-template:"lv lv" auto "play goal" 1fr/minmax(0,1.7fr) minmax(0,1fr)}.play{justify-self:start;width:min(104%,max(330px,100vh - 270px))}.goal{display:block}#goal{width:min(100%,210px);margin:0 0 22px -10px}#msg{margin-top:4px}}
-@media(max-width:500px){.bar{padding:10px 5% 0 9.2%;gap:14px}#fold{font-size:18px}}
+@media(max-width:500px){.bar{padding:10px 5% 0 9.2%;gap:14px}#fold{font-size:calc(18px*var(--t))}}
 @media(min-width:660px) and (max-width:899px){.goal{padding-top:26px}}
 @media(min-width:900px){main{grid-template:"play lv" auto "play goal" 1fr/minmax(0,1.7fr) minmax(0,1fr)}}
 </style>
@@ -70,27 +72,34 @@ dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(430px,100%);max-w
 dialog[open]{animation:in .45s cubic-bezier(.2,.7,.2,1)}@keyframes in{from{transform:translateX(30%);opacity:0}}
 dialog::backdrop{background:rgba(45,30,25,.32)}
 dialog header{position:sticky;top:0;background:var(--panel);padding:20px 26px 8px;z-index:1}
-dialog h2{font-size:30px;line-height:1.2}
-#log{padding:0 26px 44px}#log h3{font-size:19px;margin:22px 0 8px}
+dialog h2{font-size:calc(30px*var(--t));line-height:1.2}
+#log{padding:0 26px 44px}#log h3{font-size:calc(19px*var(--t));margin:22px 0 8px}
 #log ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
-#log li button{width:100%;text-align:left;font-size:15px;line-height:1.35;display:block;color:var(--soft)}
+#log li button{width:100%;text-align:left;font-size:calc(15px*var(--t));line-height:1.35;display:block;color:var(--soft)}
 #log svg{width:100%;margin-bottom:7px;transition:transform .35s}#log button:hover svg{transform:translateY(-3px)}#log button:hover{color:var(--ink)}
 #menu{width:min(350px,88%)}#inmenu{padding:10px 26px 40px;display:grid;gap:22px}
-#inmenu>*{grid-area:auto;align-self:start}#inmenu #lv{gap:12px}#inmenu #lv canvas{margin-bottom:6px}#inmenu .more{font-size:18px}#inmenu .more>div{display:grid}#inmenu .more button{text-align:left}#inmenu #openf{display:flex}#inmenu #openf[hidden]{display:none}#code{width:100%}
+#inmenu>*{grid-area:auto;align-self:start}#inmenu #lv{gap:12px}#inmenu #lv canvas{margin-bottom:6px}#inmenu #share{justify-self:start}#inmenu .more{font-size:calc(18px*var(--t))}#inmenu .more>div{display:grid}#inmenu .more button{text-align:left}#inmenu #openf{display:flex}#inmenu #openf[hidden]{display:none}#code{width:100%}
+.bold :focus-visible{outline-width:3px}.bold .text:hover,.bold #via>:hover{text-decoration-thickness:2.5px}.bold #lv [aria-pressed=true] span{border-bottom-width:3px}
+.bold #lv{display:grid;grid-template-columns:repeat(3,70px);gap:12px 16px}.bold #lv button{font-size:17px}
+@media(min-width:660px) and (max-width:899px),(min-width:1180px){.bold #lv{grid-template-columns:repeat(5,62px);gap:11px}}.bold .bar{position:relative}.bold #flip{position:absolute;top:calc(100% + 4px);right:9.2%}.bold #flip:not([hidden])+#fold{margin-left:auto}.bold .bar svg{width:23px;height:23px;stroke-width:2.2}
+.bold .more input{width:23px;height:23px;border-width:2.5px}.bold .more input:checked{box-shadow:inset 0 0 0 4px var(--panel)}.bold #menu{width:min(420px,94%)}.bold #code{border-bottom-width:2.5px}
+.bold .dot .d{stroke-width:.034px}.bold .dot:hover .d{r:.13px}.bold .dot:focus-visible .d{r:.16px;stroke-width:.07px}
+@media(min-width:660px){.bold #goal{width:min(100%,260px)}}
 #ferr:empty{display:none}#ferr{color:var(--soft)}
 /* phone: only the board and what you fold with; the rest waits in the menu */
 @media(max-width:659px){
 html,body{height:100%}body{display:flex;flex-direction:column}
-body>header{width:100%;margin:0;padding:18px 20px 0}body>header h1{font-size:28px}
+body>header{width:100%;margin:0;padding:18px 20px 0}body>header h1{font-size:calc(28px*var(--t))}
 main{flex:1;width:100%;margin:0;gap:6px;padding:8px 8px 28px;grid-template:"goal" "play"/minmax(0,1fr);align-content:center}
 .goal{display:flex;flex-wrap:wrap;gap:0 18px;align-items:baseline;padding:0 12px;margin:0 6%}
 #goal{display:none}.noline #goal{display:block;width:92px;align-self:center}
-#cnt{font-size:18px;color:var(--soft)}#msg{min-height:0;font-size:17px;margin-left:auto}
+#cnt{font-size:calc(18px*var(--t));color:var(--soft)}#msg{min-height:0;font-size:calc(17px*var(--t));margin-left:auto}
 .play{width:min(100%,calc(100dvh - 190px))}.bar{padding:6px 6% 0 9.2%}}
-#log [aria-current]{color:var(--ink)}#log b{display:block;font-weight:400;font-size:13px;letter-spacing:.02em;overflow-wrap:anywhere}
+#log [aria-current]{color:var(--ink)}#log b{display:block;font-weight:var(--w);font-size:calc(13px*var(--t));letter-spacing:.02em;overflow-wrap:anywhere}
 </style>
 <dialog id="menu" aria-labelledby="mh"><header><h2 id="mh">Menu</h2><button id="closemenu" class="text">Close</button></header><div id="inmenu"><div id="tag"><button id="name" class="text" title="Copy name"></button><p id="letters"></p></div><section class="more"><label><input type="checkbox" id="over" checked>Show target</label>
 <label><input type="checkbox" id="plain">Plain paper</label>
+<label><input type="checkbox" id="bolder">Bolder</label>
 <label><input type="checkbox" id="sound">Sound</label>
 <div><button id="reset" class="text">Fresh sheet</button><button id="sol" class="text">Show solution</button><button id="next" class="text">Skip</button></div>
 <div><button id="make" class="text">Make a shape</button><button id="ask" class="text" aria-expanded="false" aria-controls="openf">Open a puzzle</button></div>
@@ -155,9 +164,10 @@ function wipe(){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
 function onto(c,L,mat,lift=true){if(c.canvas.width!==cv.width)c.canvas.width=c.canvas.height=cv.width;g=c;wipe();if(mat&&!st.done){g.globalAlpha=.26;g.strokeStyle=col.ink;g.lineWidth=.012;g.strokeRect(0,0,4,4);g.globalAlpha=1}paper(L,lift);g=screen}
 const copy=c=>g.drawImage(c.canvas,-.45,-.45,4.9,4.9);
 const wet=()=>still.matches?1:Math.min(1,Math.max(0,(performance.now()-soak)/900));
-// Plain paper leaves the marbling out. Until it is set by hand it follows the system's contrast settings.
-const sharp=['(prefers-contrast:more)','(forced-colors:active)'].map(q=>matchMedia(q)),plain=()=>st.plain??sharp.some(m=>m.matches);
-function settle(s){const k=[s,print,plain(),wet(),cv.width,col.bg,st.done,st.cr.length];if(based&&k.every((v,i)=>v===based[i]))return;based=k;onto(base,s.layers,true)}
+// Plain paper leaves the marbling out; Bolder thickens text and lines. Until set by hand they follow the system's contrast settings.
+const sharp=['(prefers-contrast:more)','(forced-colors:active)'].map(q=>matchMedia(q)),system=()=>sharp.some(m=>m.matches),plain=()=>st.plain??system(),bolder=()=>st.bolder??system(),fat=()=>bolder()?1.7:1;
+function looks(){$('plain').checked=plain();$('bolder').checked=bolder();document.documentElement.classList.toggle('bold',bolder())}
+function settle(s){const k=[s,print,plain(),fat(),wet(),cv.width,col.bg,st.done,st.cr.length];if(based&&k.every((v,i)=>v===based[i]))return;based=k;onto(base,s.layers,true)}
 function paper(L,shadow){
   const k=g.canvas.width/4.9;g.shadowOffsetY=.035*k;
   if(shadow){g.shadowColor='rgba(60,35,15,.2)';g.shadowBlur=.13*k;g.fillStyle='#fffdf9';g.fill(shape(L.map(x=>x.P)))}
@@ -167,11 +177,11 @@ function paper(L,shadow){
     g.globalAlpha=(x.up?1:.27)*wet(); // ink shows faintly through the back
     if(print&&!plain()){print.setTransform(new DOMMatrix(mul(x.M,[4/INK,0,0,4/INK,0,0])));g.fillStyle=print;g.fill(p)}else if(plain()){g.fillStyle=dye(now())[0];g.fill(p)}g.globalAlpha=1;
     if(st.cr.length){g.save();g.clip(p);g.transform(...x.M);const w=new Path2D();for(const[a,b,c,d]of st.cr){w.moveTo(a,b);w.lineTo(c,d)}
-      g.strokeStyle=x.up?'rgba(60,30,20,.2)':'rgba(60,30,20,.15)';g.lineWidth=.012;g.stroke(w);g.restore()}
-    g.strokeStyle='rgba(60,35,20,.36)';g.lineWidth=.01;g.stroke(p)}
+      g.strokeStyle=x.up?'rgba(60,30,20,.2)':'rgba(60,30,20,.15)';g.lineWidth=.012*fat();g.stroke(w);g.restore()}
+    g.strokeStyle=bolder()?'rgba(50,28,16,.75)':'rgba(60,35,20,.36)';g.lineWidth=.01*fat();g.stroke(p)}
 }
 function edge(S,c,w){g.beginPath();for(const[p,q]of F.outline(S)){g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}g.strokeStyle=c;g.lineWidth=w;g.stroke()}
-function rule(p,q,dash){g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=.055;g.setLineDash([]);g.stroke();g.strokeStyle='#2f2622';g.lineWidth=.022;g.setLineDash(dash);g.stroke();g.setLineDash([])}
+function rule(p,q,dash){g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=.055*fat();g.setLineDash([]);g.stroke();g.strokeStyle='#2f2622';g.lineWidth=.022*fat();g.setLineDash(dash);g.stroke();g.setLineDash([])}
 // Suminagashi. Each ink drop of radius r at c pushes all earlier ink outwards: p -> c+(p-c)*sqrt(1+r^2/|p-c|^2).
 // To colour a pixel, undo the stirring, then undo the drops from last to first until one covers it.
 const INK=700;
@@ -216,12 +226,12 @@ const again=()=>{if(!moved){moved=true;requestAnimationFrame(()=>{moved=false;if
 // The target outline: the page's ink colour on the bare ground, dark with a light edge wherever it meets the paper.
 const mark=off(),onPaper=off(),mask=off();let marked=null;
 function outlined(s){
-  const k=[s,goalKey,cv.width,col.ink];if(marked&&k.every((v,i)=>v===marked[i]))return;marked=k;
+  const f=fat(),k=[s,goalKey,cv.width,col.ink,f];if(marked&&k.every((v,i)=>v===marked[i]))return;marked=k;
   const line=(c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.stroke(goalPath)},size=c=>{if(c.canvas.width!==cv.width)c.canvas.width=c.canvas.height=cv.width;g=c;wipe()};
-  size(onPaper);line('rgba(255,253,248,.85)',.092);line('#2f2622',.052);
+  size(onPaper);line('rgba(255,253,248,.85)',.092*f);line('#2f2622',.052*f);
   const p=shape(s.layers.map(x=>x.P));
-  size(mask);g.fill(p);g.lineWidth=.1;g.stroke(p);onPaper.globalCompositeOperation='destination-in';onPaper.setTransform(1,0,0,1,0,0);onPaper.drawImage(mask.canvas,0,0);onPaper.globalCompositeOperation='source-over';
-  size(mark);line(col.ink,.045);g.setTransform(1,0,0,1,0,0);g.drawImage(onPaper.canvas,0,0);g=screen;
+  size(mask);g.fill(p);g.lineWidth=.1*f;g.stroke(p);onPaper.globalCompositeOperation='destination-in';onPaper.setTransform(1,0,0,1,0,0);onPaper.drawImage(mask.canvas,0,0);onPaper.globalCompositeOperation='source-over';
+  size(mark);line(col.ink,.045*f);g.setTransform(1,0,0,1,0,0);g.drawImage(onPaper.canvas,0,0);g=screen;
 }
 // Where the paper's edge already lies on the target, the outline gets a white core. New stretches fade in.
 let met={for:null,list:[]};
@@ -229,22 +239,26 @@ function inlay(s){
   if(met.for!==s||met.goal!==goalKey){const old=met.goal===goalKey?new Set(met.list.map(x=>x.k)):null,now=performance.now();
     met={for:s,goal:goalKey,list:F.shared(s.shape,target).map(([p,q])=>{const k=[...p,...q].map(v=>v.toFixed(3)).join();return{p,q,k,t:!old||old.has(k)||still.matches?0:now}})}}
   const now=performance.now();let more=false;
-  g.lineCap='butt';g.strokeStyle='#fffdf8';g.lineWidth=.021;
+  g.lineCap='butt';g.strokeStyle='#fffdf8';g.lineWidth=.021*fat();
   for(const{p,q,t}of met.list){const f=Math.min(1,(now-t)/800);if(f<1)more=true;g.globalAlpha=f;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}
   g.globalAlpha=1;
   if(more)again();
 }
+const night=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches;
 function draw(){
   const s=cur();settle(s);wipe();copy(base);if(wet()<1)again();
   if(line){
     const r=F.fold(s.shape,line,side),e=ends(line),bad=r.reason==='outside';g.lineCap='butt';
-    if(r.flap.length){const p=shape(r.flap);g.fillStyle=bad?'rgba(255,255,255,.3)':'rgba(255,255,255,.58)';g.fill(p);
+    if(r.flap.length){const p=shape(r.flap);
+      // over the paper the flap is a white veil; over a dark ground it is a faint one, so the pale target still shows
+      if(night()){g.fillStyle='rgba(255,255,255,.13)';g.fill(p);g.save();g.clip(shape(s.layers.map(x=>x.P)))}
+      g.fillStyle=bad?'rgba(255,255,255,.3)':'rgba(255,255,255,.58)';g.fill(p);if(night()){g.restore();edge(r.flap,'rgba(255,244,230,.5)',.03*fat())}
       if(bad){g.save();g.clip(p);g.beginPath();for(let x=-5;x<9;x+=.16){g.moveTo(x,-.5);g.lineTo(x+5,4.5)}g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=.014;g.stroke();g.restore()}
-      edge(r.flap,'rgba(0,0,0,.55)',.012)}
+      edge(r.flap,'rgba(0,0,0,.55)',.012*fat())}
     if(e.length>1)rule(e[0],e[1],[.09,.07]);
   }else if(a&&hover)rule(a,hover,[]);
   if(st.over&&!st.done&&!st.make){outlined(s);copy(mark);inlay(s)}
-  document.querySelectorAll('.dot .d').forEach((d,i)=>{const on=a&&a[0]===i%5&&a[1]===(i/5|0);d.setAttribute('fill',on?'#2f2622':'#fff');d.setAttribute('stroke',on?'#fff':'#2f2622');d.setAttribute('r',on?.1:.052);d.parentNode.setAttribute('aria-pressed',!!on)});
+  document.querySelectorAll('.dot .d').forEach((d,i)=>{const on=a&&a[0]===i%5&&a[1]===(i/5|0);d.setAttribute('fill',on?'#2f2622':'#fff');d.setAttribute('stroke',on?'#fff':'#2f2622');d.setAttribute('r',(on?.1:.052)*(bolder()?1.45:1));d.parentNode.setAttribute('aria-pressed',!!on)});
   const n=hist.length-1;$('board').classList.toggle('done',st.done);document.body.classList.toggle('noline',!st.over&&!st.make);label(n);
   $('fold').textContent=st.done?'Next shape':'Fold';$('fold').disabled=!st.done&&(busy||!line||!F.fold(s.shape,line,side).ok);$('redo').disabled=busy||!st.re.length;
   $('flip').hidden=busy||!line||!both(s.shape);$('undo').disabled=!n&&!line&&!a;$('reset').disabled=!n&&!st.cr.length;keepFocus();
@@ -354,7 +368,7 @@ function load(){
   hist=[START()];for(const m of st.mv)hist.push(apply(cur(),m));a=line=null;
   via(false);shown=null;$('goal').innerHTML=square+solid(target,'var(--ink)')+specks;
   document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===now()));if(LV[now()])st.from=now();
-  $('over').checked=st.over;$('plain').checked=plain();$('sound').checked=!!st.sound;draw();
+  $('over').checked=st.over;looks();$('sound').checked=!!st.sound;draw();
 }
 function fresh(lv){
   let t=0,l,id,sy;do{[l,id]=POOL[lv][Math.random()*POOL[lv].length|0];sy=Math.random()*8|0}while(t++<50&&(st.log.some(x=>x[0]===l&&x[1]===id)||(l===st.lv&&id===st.id)));
@@ -417,8 +431,8 @@ function arrive(){
   if(st.make||Code.name(t)!==title){shut();if($('logs').open)$('logs').close();deal(...find(t))}
 }
 addEventListener('hashchange',arrive);
-$('plain').onchange=e=>{st.plain=e.target.checked;draw();save()};
-for(const m of sharp)m.addEventListener('change',()=>{$('plain').checked=plain();if(hist&&!busy)draw()});
+for(const k of['plain','bolder'])$(k).onchange=e=>{st[k]=e.target.checked;looks();draw();save()};
+for(const m of sharp)m.addEventListener('change',()=>{looks();if(hist&&!busy)draw()});
 $('over').onchange=e=>{st.over=e.target.checked;draw();save()};
 $('sol').onclick=()=>{restart();st.seen=true;let i=0;const my0=solution;
   const go=()=>{if(i===solution.length||solution!==my0)return;const m=solution[i++];line=m[0];side=m[1];say(`Fold ${i} of ${solution.length}.`);draw();busy=true;const r0=run;
