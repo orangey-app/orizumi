@@ -12,6 +12,8 @@ A calm paper-folding puzzle. Fold a square sheet along lines through a grid of
 - **Five levels**, from Easy (3 folds) to Master (5 folds, with an edge that has
   been mirrored three times or more).
 - **Make a shape** of your own, and share any puzzle with a link that opens it.
+- **Hint** (in the Menu, or H) dots the next fold line on the paper. If no way is left
+  in the fewest folds, it says how many to undo first.
 - Undone folds leave a faint crease, as paper does.
 - Sound is optional: waves, and paper when you fold.
 - **By keyboard:** the board is one Tab stop. Arrow keys move between the points,
@@ -38,7 +40,7 @@ a glance, not from someone who reads `src/codec.js`.
 | `index.html` | the built game, the page that is published |
 | `src/page.html` | layout, drawing and play |
 | `src/engine.js` | folding, and comparing outlines |
-| `src/codec.js` | fold letters, names and the solver for shapes players make |
+| `src/codec.js` | fold letters, names, and the solvers behind hints and shapes players make |
 | `src/sound.js` | the waves and the paper |
 | `src/puzzles.js` | the puzzles and their levels |
 | `tools/` | finding new puzzles and rating how hard they are |
@@ -50,6 +52,7 @@ Edit the files in `src/`, then:
 node build.mjs                  puts everything into index.html
 python tests/play.py            plays every level at three screen sizes
 python tests/share.py           checks links and sharing
+python tests/hint.py            follows hints from good and bad positions
 python tests/access.py          plays by keyboard alone, checks plain paper and Bolder
 python tools/levels.py          rates every puzzle again (takes several minutes)
 ```

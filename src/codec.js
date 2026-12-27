@@ -53,6 +53,42 @@ const Code = (() => {
     }
     return null;
   }
-  return { write, read, turn, shapeOf, name, unname, parse, shortest };
+  // The folds that turn S into T, at most `max` of them and as few as possible, or null when there are none. The last
+  // crease is always an edge of T with all of T on one side of it. So just before the last fold the paper lay within T
+  // and its mirror image across that edge, which rules out nearly every next-to-last fold from its corners alone.
+  function finish(S, T, max) {
+    const key = F.key(T), E = 1e-6, edges = F.outline(T), at = (l, p) => l[0] * p[0] + l[1] * p[1] - l[2];
+    if (F.key(S) === key) return [];
+    const holds = (Q, p) => { for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) < -E) return false; } return true; };
+    const last = [];
+    for (const l of F.LINES) for (const s of [1, -1])
+      if (T.every(P => P.every(p => at(l, p) * s < E)) && edges.some(([p, q]) => Math.abs(at(l, p)) < E && Math.abs(at(l, q)) < E))
+        last.push({ l, s, room: T.concat(T.map(P => P.map(p => F.reflectPt(p, l)).reverse())) });
+    const fits = (ps, L) => ps.every(p => L.room.some(Q => holds(Q, p)));
+    const corners = S => { const o = []; for (const P of S) for (const p of P) if (!o.some(q => Math.abs(q[0] - p[0]) < E && Math.abs(q[1] - p[1]) < E)) o.push(p); return o; };
+    const one = (S, ps = corners(S)) => { for (const L of last) if (fits(ps, L)) { const r = F.fold(S, L.l, L.s); if (r.ok && F.key(r.shape) === key) return [[L.l, L.s]]; } return null; };
+    const two = S => {
+      const ps = corners(S);
+      for (const l of F.LINES) for (const s of [1, -1]) {
+        let flap = false, keep = false;
+        const qs = ps.map(p => { const v = at(l, p) * s; if (v > E) { flap = true; return F.reflectPt(p, l); } if (v < -E) keep = true; return p; });
+        if (!flap || !keep || !last.some(L => fits(qs, L))) continue;
+        const r = F.fold(S, l, s), e = r.ok && one(r.shape); if (e) return [[l, s], ...e];
+      }
+      return null;
+    };
+    const seen = new Set([F.key(S)]); let front = [[S, []]];
+    for (let d = 1; d <= max; d++) {
+      for (const [X, m] of front) { const e = d === 1 ? one(X) : two(X); if (e) return [...m, ...e]; }
+      if (d === 1 || d === max) continue;
+      const next = [];
+      for (const [X, m] of front) for (const l of F.LINES) for (const s of [1, -1]) {
+        const r = F.fold(X, l, s); if (!r.ok) continue; const k = F.key(r.shape); if (!seen.has(k)) { seen.add(k); next.push([r.shape, [...m, [l, s]]]); }
+      }
+      front = next;
+    }
+    return null;
+  }
+  return { write, read, turn, shapeOf, name, unname, parse, shortest, finish };
 })();
 if (typeof module !== 'undefined') module.exports = Code;

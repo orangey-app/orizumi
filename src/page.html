@@ -64,7 +64,7 @@ main{display:grid;gap:clamp(30px,4.5vh,48px) clamp(36px,7vw,112px);padding:clamp
 @media(min-width:900px){main{grid-template:"play lv" auto "play goal" 1fr/minmax(0,1.7fr) minmax(0,1fr)}}
 </style>
 <section class="goal" aria-label="Target"><svg id="goal" viewBox="-.2 -.2 4.4 4.4" role="img" aria-label="Target shape"></svg><p id="cnt"></p><p id="msg" aria-hidden="true"></p><button id="share" class="text" aria-controls="via">Share</button><div id="via" hidden></div><p id="sr" role="status"></p></section>
-<section class="play"><div class="board" id="board"><canvas id="art"></canvas><svg id="bd" viewBox="-.45 -.45 4.9 4.9" role="application" aria-label="Folding board" aria-describedby="how"><g id="dots"></g></svg><p id="how" class="unseen">Arrow keys move between the points. Enter picks one. S switches the side that folds.</p></div>
+<section class="play"><div class="board" id="board"><canvas id="art"></canvas><svg id="bd" viewBox="-.45 -.45 4.9 4.9" role="application" aria-label="Folding board" aria-describedby="how"><g id="dots"></g></svg><p id="how" class="unseen">Arrow keys move between the points. Enter picks one. S switches the side that folds. H gives a hint.</p></div>
 <div class="bar"><button id="undo" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3 3 7l4 4M3 7h9a5 5 0 0 1 0 10H7"/></svg>Undo</button><button id="redo" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 3 4 4-4 4m4-4H8a5 5 0 0 0 0 10h5"/></svg>Redo</button><button id="flip" class="text" hidden>Other side</button><button id="fold">Fold</button></div></section>
 </main>
 <style>
@@ -101,7 +101,7 @@ main{flex:1;width:100%;margin:0;gap:6px;padding:8px 8px 28px;grid-template:"goal
 <label><input type="checkbox" id="plain">Plain paper</label>
 <label><input type="checkbox" id="bolder">Bolder</label>
 <label><input type="checkbox" id="sound">Sound</label>
-<div><button id="reset" class="text">Fresh sheet</button><button id="sol" class="text">Show solution</button><button id="next" class="text">Skip</button></div>
+<div><button id="reset" class="text">Fresh sheet</button><button id="hint" class="text">Hint</button><button id="sol" class="text">Show solution</button><button id="next" class="text">Skip</button></div>
 <div><button id="make" class="text">Make a shape</button><button id="ask" class="text" aria-expanded="false" aria-controls="openf">Open a puzzle</button></div>
 <form id="openf" hidden><input id="code" aria-label="Puzzle name or fold letters" placeholder="Z…" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="120"><button class="text">Open</button></form><p id="ferr" role="status"></p><button id="openlog" class="text">History</button></section></div></dialog>
 <dialog id="logs" aria-labelledby="lh"><header><h2 id="lh">History</h2><button id="closelog" class="text">Close</button></header><div id="log"></div></dialog>
@@ -247,6 +247,8 @@ function inlay(s){
 const night=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches;
 function draw(){
   const s=cur();settle(s);wipe();copy(base);if(wet()<1)again();
+  if(tipped()&&String(line)!==String(tip.line)){const e=ends(tip.line);if(e.length>1){g.beginPath();g.moveTo(...e[0]);g.lineTo(...e[1]);g.lineCap='round';
+    g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=.085*fat();g.setLineDash([.001,.15*fat()]);g.stroke();g.strokeStyle='#2f2622';g.lineWidth=.05*fat();g.stroke();g.setLineDash([])}}
   if(line){
     const r=F.fold(s.shape,line,side),e=ends(line),bad=r.reason==='outside';g.lineCap='butt';
     if(r.flap.length){const p=shape(r.flap);
@@ -267,12 +269,12 @@ function label(n){
   if(st.make){const t=Code.write(st.mv),ok=n&&n<11;$('cnt').textContent=n===1?'1 fold':`${n} folds`;$('name').textContent=ok?Code.name(t):'';$('letters').textContent='';if(shown!==cur()){shown=cur();$('goal').innerHTML=square+solid(shown.shape,'var(--ink)')+specks}}
   else{const need=par(st.lv,st.id);$('cnt').textContent=!proven(st.lv,st.id)&&st.own[st.id]?.tried?`${n} folds, best known ${need}`:n>need?`${n} folds, ${need} possible`:`${n} of ${need} folds`;
     $('name').textContent=title;$('letters').textContent=st.done?Code.write(st.mv).match(/../g).join(' '):''}
-  $('sol').disabled=st.make;$('over').disabled=st.make;$('share').hidden=!$('name').textContent;
+  $('sol').disabled=st.make;$('hint').disabled=st.make||st.done||busy;$('over').disabled=st.make;$('share').hidden=!$('name').textContent;
 }
 function say(t,short=''){$('sr').textContent=t;$('msg').textContent=short}
 const hint=t=>st.log.length?'':t; // until the first shape is matched
 const IDLE='Pick two points to set a fold line.';
-const idle=()=>say(IDLE,hint('Pick two points.'));
+const idle=()=>tipped()?say(tipWords(),'Fold along the dotted line.'):say(IDLE,hint('Pick two points.'));
 const both=S=>F.fold(S,line,1).ok&&F.fold(S,line,-1).ok;
 // Where the part that folds lies from the line, in words.
 const part=()=>{const[x,y]=[line[0]*side,line[1]*side],w=[Math.abs(y)*2>=Math.abs(x)?y>0?'lower':'upper':'',Math.abs(x)*2>=Math.abs(y)?x>0?'right':'left':''].filter(Boolean).join(' ');return`The ${w} part will fold.`};
@@ -330,13 +332,37 @@ function check(){
   if(st.lv==='x'&&n<p){st.own[st.id].best=Code.write(st.mv);p=n} // a shorter way than any known
   say(st.seen?'That is the solution. Take a fresh sheet to fold it yourself.':n===p?`Matched in ${n} folds, the fewest ${proven(st.lv,st.id)?'possible':'known'}.`:`Matched in ${n} folds, but it can be done in ${p}. Undo, or take a fresh sheet, to look for it.`);
   // history: best fold count, 0 while only the solution has been seen
-  record(st.lv,st.id,st.sy,st.seen?0:n);
+  record(st.lv,st.id,st.sy,st.seen?0:n,st.helped?1:0);
 }
 const build=(lv,id,sy)=>{const sol=Code.turn(Code.read(folds(lv,id)),sy);return[Code.shapeOf(sol),sol]};
 const nameOf=(lv,id,sy)=>Code.name(lv==='x'?id:Code.write(Code.turn(Code.read(PUZ[lv][id]),sy)));
 const now=()=>st.make?'x':lev(st.lv,st.id),home=()=>LV[now()]?now():LV[st.from]?st.from:'b';
 // A shape that is in the list opens as that puzzle; any other is kept under its own fold letters.
 function find(t){const sol=Code.read(t);for(let y=0;y<8;y++){const u=Code.write(Code.turn(sol,y));for(const l in LV){const i=PUZ[l].indexOf(u);if(i>=0)for(let z=0;z<8;z++)if(Code.write(Code.turn(Code.read(u),z))===t)return[l,i,z]}}return['x',t,0]}
+// A hint is the line of a next fold that still leads to the target in the fewest folds, dotted on the paper. From the
+// newest position back, it looks for the first one with such a way: the stored solution if the outlines agree, or a
+// search when at most 4 folds are left. If folds have to be undone first, the line waits at that position.
+let tip=null,askedAt=0,finder=null;
+const tipped=()=>!!tip&&cur()===tip.at&&!st.done;
+const tipWords=()=>{const[p,q]=[...Code.write([[tip.line,1]])].map(c=>c.charCodeAt(0)-65).sort((x,y)=>x-y).map(i=>`column ${i%5+1}, row ${(i/5|0)+1}`);return`Fold along the line from ${p} to ${q}.`};
+function seek({shapes,sol,min}){
+  for(let i=Math.min(shapes.length-1,min-1);i>=0;i--){
+    if(i<=sol.length&&Fold.key(shapes[i])===Fold.key(Code.shapeOf(sol.slice(0,i))))return[i,sol[i][0]];
+    if(min-i<=4){const r=Code.finish(shapes[i],Code.shapeOf(sol),min-i);if(r)return[i,r[0][0]]}
+  }
+}
+function help(){
+  if(st.make||st.done||busy)return;if(tipped()){if(a||line)a=line=null;idle();return draw()}
+  const job={n:++askedAt,shapes:hist.map(h=>h.shape),sol:solution,min:par(st.lv,st.id)},was=hist.slice(),goal=goalKey;
+  const show=([n,r])=>{
+    if(n!==askedAt||goal!==goalKey||busy||st.done||hist.length!==was.length||hist.some((h,i)=>h!==was[i]))return;
+    const back=hist.length-1-r[0];tip={at:hist[r[0]],line:r[1]};st.helped=true;a=line=null;
+    if(back)say(`There is no way left in ${job.min} folds from here. Undo ${back===1?'the last fold':`the last ${back} folds`}, and the next line will show.`,`Undo ${back===1?'1 fold':back+' folds'} first.`);else idle();
+    draw();save();if(keys)stay()};
+  say('Looking for a fold.','Looking…');
+  try{finder||=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+`;const seek=${seek};onmessage=({data})=>postMessage([data.n,seek(data)])`],{type:'text/javascript'})));finder.onmessage=({data})=>show(data);finder.postMessage(job)}
+  catch{setTimeout(()=>show([job.n,seek(job)]),30)}
+}
 // Look for a shorter way in the background. Up to 4 folds the minimum is certain; beyond that it is the best known.
 let solver=null;
 function study(t){
@@ -346,11 +372,12 @@ function study(t){
       if(st.lv==='x'&&st.id===t&&!st.make){if(!st.seen||!busy)solution=build('x',t,0)[1];if(!busy)draw()}save()};
     solver.postMessage(t)}catch{}
 }
-function record(lv,id,sy,n){const e=st.log.find(x=>x[0]===lv&&x[1]===id&&x[2]===sy);if(!e)st.log.push([lv,id,sy,n]);else if(n)e[3]=e[3]?Math.min(e[3],n):n}
+// An entry is level, number, turn, best folds, and 1 when a hint was used for that best. Doing as well without one clears the mark.
+function record(lv,id,sy,n,h=0){const e=st.log.find(x=>x[0]===lv&&x[1]===id&&x[2]===sy);if(!e)st.log.push(h?[lv,id,sy,n,1]:[lv,id,sy,n]);else if(n&&(!e[3]||n<e[3]||n===e[3]&&e[4]&&!h)){e.length=4;e[3]=n;if(h)e[4]=1}}
 const thumbs={},pic=(l,i,y)=>thumbs[[l,i,y]]||=solid(build(l,i,y)[0],dye(lev(l,i))[0]);
 function logs(){
-  const of=f=>st.log.map((x,k)=>[...x,k]).filter(f).reverse(),all=[...Object.keys(LV).map(l=>[LV[l][0],of(x=>lev(x[0],x[1])===l)]),['By name',of(x=>x[0]==='x')],['Earlier',of(x=>x[0]!=='x'&&!LV[lev(x[0],x[1])])]].filter(x=>x[1].length);
-  $('log').innerHTML=all.map(([t,L])=>`<h3>${t}</h3><ul>${L.map(([l,i,y,n,k])=>{const p=par(l,i),c=!n?'Unsolved':n===p?`${n} folds`:`${n} folds, ${p} possible`;
+  const of=f=>st.log.map((x,k)=>[x[0],x[1],x[2],x[3],k,x[4]]).filter(f).reverse(),all=[...Object.keys(LV).map(l=>[LV[l][0],of(x=>lev(x[0],x[1])===l)]),['By name',of(x=>x[0]==='x')],['Earlier',of(x=>x[0]!=='x'&&!LV[lev(x[0],x[1])])]].filter(x=>x[1].length);
+  $('log').innerHTML=all.map(([t,L])=>`<h3>${t}</h3><ul>${L.map(([l,i,y,n,k,h])=>{const p=par(l,i),c=!n?'Unsolved':(n===p?`${n} folds`:`${n} folds, ${p} possible`)+(h?', with a hint':'');
     return`<li><button data-k="${k}"${l===st.lv&&i===st.id&&y===st.sy?' aria-current="true"':''} aria-label="Play again: ${t}, ${c}"><svg viewBox="-.05 -.05 4.1 4.1">${square}${pic(l,i,y)}</svg><b>${nameOf(l,i,y)}</b>${c}</button></li>`}).join('')}</ul>`).join('')||'<p>Nothing here yet.</p>';
 }
 // On a phone the levels and Share move into the menu, and back when the window grows.
@@ -360,7 +387,7 @@ function place(){
   else{shut();document.querySelector('main').prepend($('lv'));$('msg').after($('share'),$('via'))}}
 place();small.addEventListener('change',place);
 $('openmenu').onclick=()=>$('menu').showModal();$('closemenu').onclick=shut;
-$('menu').onclick=e=>{if(e.target===$('menu')||e.target.closest('#lv button,#reset,#sol,#next,#make'))shut()};
+$('menu').onclick=e=>{if(e.target===$('menu')||e.target.closest('#lv button,#reset,#hint,#sol,#next,#make'))shut()};
 $('openlog').onclick=()=>{shut();logs();$('logs').showModal()};$('closelog').onclick=()=>$('logs').close();
 $('logs').onclick=e=>{if(e.target===$('logs'))return $('logs').close();const b=e.target.closest('[data-k]');if(!b)return;const[lv,id,sy]=st.log[b.dataset.k];$('logs').close();deal(lv,id,sy);say('Same shape, clean paper. '+IDLE)};
 function load(){
@@ -374,14 +401,14 @@ function fresh(lv){
   let t=0,l,id,sy;do{[l,id]=POOL[lv][Math.random()*POOL[lv].length|0];sy=Math.random()*8|0}while(t++<50&&(st.log.some(x=>x[0]===l&&x[1]===id)||(l===st.lv&&id===st.id)));
   deal(l,id,sy);
 }
-function deal(lv,id,sy){Object.assign(st,{make:false,lv,id,sy,mv:[],re:[],cr:[],done:false,seen:false,ink:ahead});idle();load();save()}
-function restart(){run++;busy=false;hist=[START()];st.mv=[];st.re=[];st.cr=[];st.done=false;st.seen=false;a=line=null;idle();draw();save()}
+function deal(lv,id,sy){tip=null;askedAt++;Object.assign(st,{make:false,lv,id,sy,mv:[],re:[],cr:[],done:false,seen:false,helped:false,ink:ahead});idle();load();save()}
+function restart(){run++;busy=false;hist=[START()];st.mv=[];st.re=[];st.cr=[];st.done=false;st.seen=false;st.helped=false;a=line=null;idle();draw();save()}
 function save(){try{localStorage.setItem('fold-to-match',JSON.stringify(st))}catch{}}
 $('fold').onclick=commit;$('reset').onclick=restart;$('next').onclick=()=>fresh(home());
 $('undo').onclick=()=>{run++;busy=false;if(line||a){line=a=null}else if(hist.length>1){hist.pop();st.re.push(st.mv.pop());st.done=false}idle();draw();save()};
 $('redo').onclick=()=>{if(busy||!st.re.length)return;doFold(st.re.pop());idle()};
 $('lv').onclick=e=>{const b=e.target.closest('button');if(b)fresh(b.dataset.l)};
-$('make').onclick=()=>{Object.assign(st,{make:true,lv:'x',id:'',sy:0,mv:[],re:[],cr:[],done:false,seen:false});idle();load();save()};
+$('make').onclick=()=>{tip=null;askedAt++;Object.assign(st,{make:true,lv:'x',id:'',sy:0,mv:[],re:[],cr:[],done:false,seen:false,helped:false});idle();load();save()};
 // A shape the player made goes into the history once its name or link leaves the page.
 function keep(){if(st.make){const id=Code.write(st.mv),[l,i,y]=find(id);if(l==='x')study(id);record(l,i,y,hist.length-1);save()}}
 $('name').onclick=async()=>{const t=$('name').textContent;if(!t)return;
@@ -434,6 +461,7 @@ addEventListener('hashchange',arrive);
 for(const k of['plain','bolder'])$(k).onchange=e=>{st[k]=e.target.checked;looks();draw();save()};
 for(const m of sharp)m.addEventListener('change',()=>{looks();if(hist&&!busy)draw()});
 $('over').onchange=e=>{st.over=e.target.checked;draw();save()};
+$('hint').onclick=help;
 $('sol').onclick=()=>{restart();st.seen=true;let i=0;const my0=solution;
   const go=()=>{if(i===solution.length||solution!==my0)return;const m=solution[i++];line=m[0];side=m[1];say(`Fold ${i} of ${solution.length}.`);draw();busy=true;const r0=run;
     setTimeout(()=>{if(r0!==run||solution!==my0)return;const s=cur(),r=apply(s,m);line=null;press(s,m);hist.push(r);st.mv.push(m);animate(s,m,r,()=>{if(i===solution.length)check();draw();save();busy=i<solution.length;const r1=run;if(busy)setTimeout(()=>{if(r1===run){busy=false;go()}},350)})},900)};
@@ -459,7 +487,7 @@ addEventListener('focusin',e=>{inPlay=!!e.target.closest('.play');const d=e.targ
 $('dots').onkeydown=e=>{const x=spot%5,y=spot/5|0,to={ArrowLeft:[x-1,y],ArrowRight:[x+1,y],ArrowUp:[x,y-1],ArrowDown:[x,y+1],Home:[0,y],End:[4,y]}[e.key];
   if(to&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(to.every(v=>v>=0&&v<5)){spot!==to[1]*5+to[0]&&dots[to[1]*5+to[0]].focus()}}
   if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();pick([x,y]);if(line&&!$('fold').disabled)$('fold').focus()}};
-document.querySelector('.play').addEventListener('keydown',e=>{if(e.key.toLowerCase()==='s'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)flip()});
+document.querySelector('.play').addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.ctrlKey||e.metaKey||e.altKey)return;if(k==='s')flip();if(k==='h'&&!$('hint').disabled)help()});
 $('flip').onclick=()=>{flip();if($('flip').hidden&&keys)$('fold').focus()};
 // A button that has just been used can switch itself off, and the focus would be lost.
 function keepFocus(){const e=document.activeElement;if(keys&&inPlay&&!busy&&(!e||e===document.body||e.disabled||e.closest('.done .dot')))st.done?$('fold').focus():stay()}
