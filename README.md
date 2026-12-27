@@ -14,6 +14,10 @@ A calm paper-folding puzzle. Fold a square sheet along lines through a grid of
 - **Make a shape** of your own, and share any puzzle with a link that opens it.
 - Undone folds leave a faint crease, as paper does.
 - Sound is optional: waves, and paper when you fold.
+- **By keyboard:** the board is one Tab stop. Arrow keys move between the points,
+  Enter picks one, S (or *Other side*) switches the side that folds, and Enter folds.
+- **Plain paper** in the Menu leaves the marbling out. It is on by itself when the
+  system asks for more contrast.
 
 One self-contained HTML file: no libraries, no server, nothing sent anywhere.
 Results stay in your browser. Part of the
@@ -45,6 +49,7 @@ Edit the files in `src/`, then:
 node build.mjs                  puts everything into index.html
 python tests/play.py            plays every level at three screen sizes
 python tests/share.py           checks links and sharing
+python tests/access.py          plays by keyboard alone, checks plain paper
 python tools/levels.py          rates every puzzle again (takes several minutes)
 ```
 

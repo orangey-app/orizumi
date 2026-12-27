@@ -145,11 +145,12 @@ main{display:grid;gap:clamp(30px,4.5vh,48px) clamp(36px,7vw,112px);padding:clamp
 @media(min-width:660px){.play{margin:0 0 0 -8%}}
 #art,#bd{position:absolute;inset:0;width:100%;height:100%}#bd{touch-action:none;user-select:none;-webkit-user-select:none}
 #dots{transition:opacity 1.1s .25s}.done #dots{opacity:0;pointer-events:none}
-.dot{cursor:pointer;outline:none}.dot .d{transition:r .2s}.dot:hover .d{r:.1px}.dot:focus-visible .d{r:.1px;stroke-width:.04px}
+.dot{cursor:pointer;outline:none}.dot .d{transition:r .2s}.dot:hover .d{r:.1px}.dot:focus-visible .d{r:.125px;stroke-width:.05px}
 .bar{display:flex;gap:clamp(14px,3vw,30px);align-items:center;padding:clamp(10px,2.2vh,24px) 9.2% 0}
 .bar .text{flex:none;display:flex;gap:7px;align-items:center;color:var(--ink)}
 .bar svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .bar button:disabled{color:color-mix(in srgb,var(--ink) 48%,var(--bg));text-decoration:none}
+#flip{margin-left:auto;white-space:nowrap}@media(max-width:999px){.bar{position:relative}#flip{position:absolute;top:calc(100% + 4px);right:9.2%}#flip:not([hidden])+#fold{margin-left:auto!important}}#flip[hidden]{display:none}#flip:not([hidden])+#fold{margin-left:0}
 #fold{margin-left:auto;flex:1 1 120px;max-width:200px;white-space:nowrap;min-height:52px;background:var(--lv);color:#2f2622;font-size:20px;box-shadow:0 1px 2px rgba(60,35,15,.2),0 7px 16px -4px rgba(60,35,15,.28);transition:transform .3s,box-shadow .3s,background .4s,color .4s}
 #fold:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 1px 2px rgba(0,0,0,.14),0 12px 20px -5px rgba(0,0,0,.28)}
 #fold:disabled{background:transparent;box-shadow:none;color:color-mix(in srgb,var(--ink) 48%,var(--bg))}
@@ -159,7 +160,7 @@ main{display:grid;gap:clamp(30px,4.5vh,48px) clamp(36px,7vw,112px);padding:clamp
 #via{display:flex;flex-wrap:wrap;gap:0 20px;font-size:16px}#via>*{color:var(--soft);text-decoration:none;min-height:44px;display:flex;align-items:center}#via>:hover{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
 #openf{display:flex;gap:16px;align-items:center}#openf[hidden]{display:none}#code{font:inherit;font-size:17px;letter-spacing:.06em;width:11.5em;min-height:44px;color:var(--ink);background:none;border:0;border-bottom:1.3px solid var(--soft);border-radius:0;padding:0}#code:focus{outline:none;border-bottom-color:var(--ink);box-shadow:0 1px var(--ink)}#code::placeholder{color:var(--soft);opacity:.7}
 #cnt{font-size:clamp(25px,3vw,31px);line-height:1.25}
-#msg{min-height:1.6em;color:var(--soft)}#sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#msg{min-height:1.6em;color:var(--soft)}#sr,.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .more{color:var(--soft);font-size:16px}.more>div{display:flex;flex-wrap:wrap;gap:0 24px}
 .more label{display:flex;gap:11px;align-items:center;min-height:44px;cursor:pointer}.more input{appearance:none;width:17px;height:17px;margin:0;border:1.3px solid currentColor;flex:none}.more input:checked{background:currentColor;box-shadow:inset 0 0 0 3px var(--bg)}
 @media(min-width:660px){main{grid-template:"lv lv" auto "play goal" 1fr/minmax(0,1.7fr) minmax(0,1fr)}.play{justify-self:start;width:min(104%,max(330px,100vh - 270px))}.goal{display:block}#goal{width:min(100%,210px);margin:0 0 22px -10px}#msg{margin-top:4px}}
@@ -168,8 +169,8 @@ main{display:grid;gap:clamp(30px,4.5vh,48px) clamp(36px,7vw,112px);padding:clamp
 @media(min-width:900px){main{grid-template:"play lv" auto "play goal" 1fr/minmax(0,1.7fr) minmax(0,1fr)}}
 </style>
 <section class="goal" aria-label="Target"><svg id="goal" viewBox="-.2 -.2 4.4 4.4" role="img" aria-label="Target shape"></svg><p id="cnt"></p><p id="msg" aria-hidden="true"></p><button id="share" class="text" aria-controls="via">Share</button><div id="via" hidden></div><p id="sr" role="status"></p></section>
-<section class="play"><div class="board" id="board"><canvas id="art"></canvas><svg id="bd" viewBox="-.45 -.45 4.9 4.9" role="group" aria-label="Folding board"><g id="dots"></g></svg></div>
-<div class="bar"><button id="undo" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3 3 7l4 4M3 7h9a5 5 0 0 1 0 10H7"/></svg>Undo</button><button id="redo" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 3 4 4-4 4m4-4H8a5 5 0 0 0 0 10h5"/></svg>Redo</button><button id="fold">Fold</button></div></section>
+<section class="play"><div class="board" id="board"><canvas id="art"></canvas><svg id="bd" viewBox="-.45 -.45 4.9 4.9" role="application" aria-label="Folding board" aria-describedby="how"><g id="dots"></g></svg><p id="how" class="unseen">Arrow keys move between the points. Enter picks one. S switches the side that folds.</p></div>
+<div class="bar"><button id="undo" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3 3 7l4 4M3 7h9a5 5 0 0 1 0 10H7"/></svg>Undo</button><button id="redo" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 3 4 4-4 4m4-4H8a5 5 0 0 0 0 10h5"/></svg>Redo</button><button id="flip" class="text" hidden>Other side</button><button id="fold">Fold</button></div></section>
 </main>
 <style>
 dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(430px,100%);max-width:none;border:0;padding:0;background:var(--panel);color:var(--ink);overflow:auto;overscroll-behavior:contain}
@@ -196,6 +197,7 @@ main{flex:1;width:100%;margin:0;gap:6px;padding:8px 8px 28px;grid-template:"goal
 #log [aria-current]{color:var(--ink)}#log b{display:block;font-weight:400;font-size:13px;letter-spacing:.02em;overflow-wrap:anywhere}
 </style>
 <dialog id="menu" aria-labelledby="mh"><header><h2 id="mh">Menu</h2><button id="closemenu" class="text">Close</button></header><div id="inmenu"><div id="tag"><button id="name" class="text" title="Copy name"></button><p id="letters"></p></div><section class="more"><label><input type="checkbox" id="over" checked>Show target</label>
+<label><input type="checkbox" id="plain">Plain paper</label>
 <label><input type="checkbox" id="sound">Sound</label>
 <div><button id="reset" class="text">Fresh sheet</button><button id="sol" class="text">Show solution</button><button id="next" class="text">Skip</button></div>
 <div><button id="make" class="text">Make a shape</button><button id="ask" class="text" aria-expanded="false" aria-controls="openf">Open a puzzle</button></div>
@@ -579,7 +581,9 @@ function wipe(){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
 function onto(c,L,mat,lift=true){if(c.canvas.width!==cv.width)c.canvas.width=c.canvas.height=cv.width;g=c;wipe();if(mat&&!st.done){g.globalAlpha=.26;g.strokeStyle=col.ink;g.lineWidth=.012;g.strokeRect(0,0,4,4);g.globalAlpha=1}paper(L,lift);g=screen}
 const copy=c=>g.drawImage(c.canvas,-.45,-.45,4.9,4.9);
 const wet=()=>still.matches?1:Math.min(1,Math.max(0,(performance.now()-soak)/900));
-function settle(s){const k=[s,print,wet(),cv.width,col.bg,st.done,st.cr.length];if(based&&k.every((v,i)=>v===based[i]))return;based=k;onto(base,s.layers,true)}
+// Plain paper leaves the marbling out. Until it is set by hand it follows the system's contrast settings.
+const sharp=['(prefers-contrast:more)','(forced-colors:active)'].map(q=>matchMedia(q)),plain=()=>st.plain??sharp.some(m=>m.matches);
+function settle(s){const k=[s,print,plain(),wet(),cv.width,col.bg,st.done,st.cr.length];if(based&&k.every((v,i)=>v===based[i]))return;based=k;onto(base,s.layers,true)}
 function paper(L,shadow){
   const k=g.canvas.width/4.9;g.shadowOffsetY=.035*k;
   if(shadow){g.shadowColor='rgba(60,35,15,.2)';g.shadowBlur=.13*k;g.fillStyle='#fffdf9';g.fill(shape(L.map(x=>x.P)))}
@@ -587,7 +591,7 @@ function paper(L,shadow){
     if(shadow){g.shadowColor='rgba(60,35,15,.1)';g.shadowBlur=.08*k}
     g.fillStyle=x.up?dye(now())[0]:'#fffdf9';g.fill(p);g.shadowColor='transparent'; // each layer rests on the one below
     g.globalAlpha=(x.up?1:.27)*wet(); // ink shows faintly through the back
-    if(print){print.setTransform(new DOMMatrix(mul(x.M,[4/INK,0,0,4/INK,0,0])));g.fillStyle=print;g.fill(p)}g.globalAlpha=1;
+    if(print&&!plain()){print.setTransform(new DOMMatrix(mul(x.M,[4/INK,0,0,4/INK,0,0])));g.fillStyle=print;g.fill(p)}else if(plain()){g.fillStyle=dye(now())[0];g.fill(p)}g.globalAlpha=1;
     if(st.cr.length){g.save();g.clip(p);g.transform(...x.M);const w=new Path2D();for(const[a,b,c,d]of st.cr){w.moveTo(a,b);w.lineTo(c,d)}
       g.strokeStyle=x.up?'rgba(60,30,20,.2)':'rgba(60,30,20,.15)';g.lineWidth=.012;g.stroke(w);g.restore()}
     g.strokeStyle='rgba(60,35,20,.36)';g.lineWidth=.01;g.stroke(p)}
@@ -666,10 +670,10 @@ function draw(){
     if(e.length>1)rule(e[0],e[1],[.09,.07]);
   }else if(a&&hover)rule(a,hover,[]);
   if(st.over&&!st.done&&!st.make){outlined(s);copy(mark);inlay(s)}
-  document.querySelectorAll('.dot .d').forEach((d,i)=>{const on=a&&a[0]===i%5&&a[1]===(i/5|0);d.setAttribute('fill',on?'#2f2622':'#fff');d.setAttribute('stroke',on?'#fff':'#2f2622');d.setAttribute('r',on?.1:.052)});
+  document.querySelectorAll('.dot .d').forEach((d,i)=>{const on=a&&a[0]===i%5&&a[1]===(i/5|0);d.setAttribute('fill',on?'#2f2622':'#fff');d.setAttribute('stroke',on?'#fff':'#2f2622');d.setAttribute('r',on?.1:.052);d.parentNode.setAttribute('aria-pressed',!!on)});
   const n=hist.length-1;$('board').classList.toggle('done',st.done);document.body.classList.toggle('noline',!st.over&&!st.make);label(n);
   $('fold').textContent=st.done?'Next shape':'Fold';$('fold').disabled=!st.done&&(busy||!line||!F.fold(s.shape,line,side).ok);$('redo').disabled=busy||!st.re.length;
-  $('undo').disabled=!n&&!line&&!a;$('reset').disabled=!n&&!st.cr.length;
+  $('flip').hidden=busy||!line||!both(s.shape);$('undo').disabled=!n&&!line&&!a;$('reset').disabled=!n&&!st.cr.length;keepFocus();
 }
 function label(n){
   if(st.make){const t=Code.write(st.mv),ok=n&&n<11;$('cnt').textContent=n===1?'1 fold':`${n} folds`;$('name').textContent=ok?Code.name(t):'';$('letters').textContent='';if(shown!==cur()){shown=cur();$('goal').innerHTML=square+solid(shown.shape,'var(--ink)')+specks}}
@@ -681,12 +685,16 @@ function say(t,short=''){$('sr').textContent=t;$('msg').textContent=short}
 const hint=t=>st.log.length?'':t; // until the first shape is matched
 const IDLE='Pick two points to set a fold line.';
 const idle=()=>say(IDLE,hint('Pick two points.'));
+const both=S=>F.fold(S,line,1).ok&&F.fold(S,line,-1).ok;
+// Where the part that folds lies from the line, in words.
+const part=()=>{const[x,y]=[line[0]*side,line[1]*side],w=[Math.abs(y)*2>=Math.abs(x)?y>0?'lower':'upper':'',Math.abs(x)*2>=Math.abs(y)?x>0?'right':'left':''].filter(Boolean).join(' ');return`The ${w} part will fold.`};
+function flip(){if(!line||busy||!both(cur().shape))return;side=-side;say(part()+' Press Fold, or Other side.');draw()}
 function setLine(p,q){
   line=F.lineOf(p,q);a=null;hover=null;const s=cur().shape,r=[1,-1].map(k=>F.fold(s,line,k));
   if(r[0].reason==='miss'){line=null;say('That line does not cross the paper. Pick two other points.','Misses the paper');return draw()}
   side=r[0].ok?1:-1;
-  if(r[0].ok&&r[1].ok)say('Press Fold, or tap the other side of the line to fold that part instead.',hint('Tap the other side to switch.'));
-  else if(r[0].ok||r[1].ok)say('Press Fold. Only this side can fold; the other would land outside the grid.');
+  if(r[0].ok&&r[1].ok)say(part()+' Press Fold, or Other side.',hint('Tap the other side to switch.'));
+  else if(r[0].ok||r[1].ok)say(part()+' Press Fold. The other part would land outside the grid.');
   else say('Neither side fits: the flap would land outside the grid. Pick another line.','Lands outside the grid');
   draw();
 }
@@ -772,7 +780,7 @@ function load(){
   hist=[START()];for(const m of st.mv)hist.push(apply(cur(),m));a=line=null;
   via(false);shown=null;$('goal').innerHTML=square+solid(target,'var(--ink)')+specks;
   document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===now()));if(LV[now()])st.from=now();
-  $('over').checked=st.over;$('sound').checked=!!st.sound;draw();
+  $('over').checked=st.over;$('plain').checked=plain();$('sound').checked=!!st.sound;draw();
 }
 function fresh(lv){
   let t=0,l,id,sy;do{[l,id]=POOL[lv][Math.random()*POOL[lv].length|0];sy=Math.random()*8|0}while(t++<50&&(st.log.some(x=>x[0]===l&&x[1]===id)||(l===st.lv&&id===st.id)));
@@ -835,24 +843,38 @@ function arrive(){
   if(st.make||Code.name(t)!==title){shut();if($('logs').open)$('logs').close();deal(...find(t))}
 }
 addEventListener('hashchange',arrive);
+$('plain').onchange=e=>{st.plain=e.target.checked;draw();save()};
+for(const m of sharp)m.addEventListener('change',()=>{$('plain').checked=plain();if(hist&&!busy)draw()});
 $('over').onchange=e=>{st.over=e.target.checked;draw();save()};
 $('sol').onclick=()=>{restart();st.seen=true;let i=0;const my0=solution;
   const go=()=>{if(i===solution.length||solution!==my0)return;const m=solution[i++];line=m[0];side=m[1];say(`Fold ${i} of ${solution.length}.`);draw();busy=true;const r0=run;
     setTimeout(()=>{if(r0!==run||solution!==my0)return;const s=cur(),r=apply(s,m);line=null;press(s,m);hist.push(r);st.mv.push(m);animate(s,m,r,()=>{if(i===solution.length)check();draw();save();busy=i<solution.length;const r1=run;if(busy)setTimeout(()=>{if(r1===run){busy=false;go()}},350)})},900)};
   go()};
 // the board: tap or drag between points, tap a side to choose it
-$('dots').innerHTML=Array.from({length:25},(_,i)=>`<g class="dot" data-i="${i}" tabindex="0" role="button" aria-label="Point, column ${i%5+1}, row ${(i/5|0)+1}"><circle cx="${i%5}" cy="${i/5|0}" r=".34" fill="transparent"/><circle class="d" cx="${i%5}" cy="${i/5|0}" r=".052" fill="#fff" stroke="#2f2622" stroke-width=".02"/></g>`).join('');
+$('dots').innerHTML=Array.from({length:25},(_,i)=>`<g class="dot" data-i="${i}" tabindex="${i?-1:0}" role="button" aria-pressed="false" aria-label="Point, column ${i%5+1}, row ${(i/5|0)+1}"><circle cx="${i%5}" cy="${i/5|0}" r=".34" fill="transparent"/><circle class="d" cx="${i%5}" cy="${i/5|0}" r=".052" fill="#fff" stroke="#2f2622" stroke-width=".02"/></g>`).join('');
 const bd=$('bd'),at=e=>{const r=bd.getBoundingClientRect();return[(e.clientX-r.left)/r.width*4.9-.45,(e.clientY-r.top)/r.height*4.9-.45]};
 const near=([x,y])=>{const p=[Math.round(x),Math.round(y)];return p.every(v=>v>=0&&v<5)&&Math.hypot(x-p[0],y-p[1])<.34?p:null};
 let down=null;
 bd.onpointerdown=e=>{if(busy||st.done)return;const p=at(e),n=near(p);
   if(n){const had=a;pick(n);down=a&&!had?n:null}
   else if(line){const d=line[0]*p[0]+line[1]*p[1]-line[2],k=d>0?1:-1;side=k;
-    const r=F.fold(cur().shape,line,k);r.ok?say('Press Fold to fold this side.'):say('That flap would land outside the grid. Try the other side.','Lands outside the grid');draw()}
+    const r=F.fold(cur().shape,line,k);r.ok?say(part()+' Press Fold.'):say('That flap would land outside the grid. Try the other side.','Lands outside the grid');draw()}
   else if(a){a=null;idle();draw()}};
 bd.onpointermove=e=>{if(!a||busy)return;hover=near(at(e))||at(e);if(!moved){moved=true;requestAnimationFrame(()=>{moved=false;if(a&&!busy)draw()})}};
 bd.onpointerup=e=>{const n=near(at(e));if(down&&a&&n&&(n[0]!==down[0]||n[1]!==down[1]))setLine(down,n);down=null};
-$('dots').onkeydown=e=>{const g=e.target.closest('.dot');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();const i=+g.dataset.i;pick([i%5,i/5|0])}};
+// By keyboard the board is one stop: arrow keys move between the points, Enter picks one. The second point leads on to
+// Fold, and after a fold the focus comes back to the point used last.
+let spot=0,keys=false,inPlay=false;const dots=[...document.querySelectorAll('.dot')],stay=()=>dots[spot].focus();
+addEventListener('keydown',()=>{keys=true},true);addEventListener('pointerdown',()=>{keys=false},true);
+// (listened for on the page: Chrome makes an SVG group with a focus listener a stop of its own)
+addEventListener('focusin',e=>{inPlay=!!e.target.closest('.play');const d=e.target.closest('.dot');if(!d)return;dots[spot].setAttribute('tabindex',-1);spot=+d.dataset.i;dots[spot].setAttribute('tabindex',0);if(a&&keys&&!busy){hover=[spot%5,spot/5|0];draw()}});
+$('dots').onkeydown=e=>{const x=spot%5,y=spot/5|0,to={ArrowLeft:[x-1,y],ArrowRight:[x+1,y],ArrowUp:[x,y-1],ArrowDown:[x,y+1],Home:[0,y],End:[4,y]}[e.key];
+  if(to&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(to.every(v=>v>=0&&v<5)){spot!==to[1]*5+to[0]&&dots[to[1]*5+to[0]].focus()}}
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();pick([x,y]);if(line&&!$('fold').disabled)$('fold').focus()}};
+document.querySelector('.play').addEventListener('keydown',e=>{if(e.key.toLowerCase()==='s'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)flip()});
+$('flip').onclick=()=>{flip();if($('flip').hidden&&keys)$('fold').focus()};
+// A button that has just been used can switch itself off, and the focus would be lost.
+function keepFocus(){const e=document.activeElement;if(keys&&inPlay&&!busy&&(!e||e===document.body||e.disabled||e.closest('.done .dot')))st.done?$('fold').focus():stay()}
 addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===document.body)commit();if(e.key==='Escape'&&(a||line)){a=line=null;idle();draw()}const z=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&(z==='z'||z==='y')&&!$('logs').open){e.preventDefault();$(z==='y'||e.shiftKey?'redo':'undo').click()}});
 function boot(d){
   let o=d&&d.lv?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('fold-to-match'))}catch{}
