@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Orizumi</title>
+<meta name="description" content="A calm paper-folding puzzle: fold the sheet to match the shape in the fewest folds.">
+<!--META-->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>/*FONTS*/</style>
+<style>
+/* One warm ground, no boxes. The paper is the only coloured thing, and its colour is the level. */
+:root{color-scheme:light dark;--lv:#ffb183;--bg:light-dark(#fdf8ef,#2d2529);--ink:light-dark(#3a302b,#f8ede1);--soft:light-dark(#75675d,#c9b9b1);--panel:light-dark(#fffdf8,#3a3035)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.6 "Klee One","Segoe Print",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0;font-weight:400}svg,canvas{display:block}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;cursor:pointer;min-height:44px}
+button:disabled{cursor:default}
+.text{color:var(--soft);transition:color .25s}.text:hover{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+:focus-visible{outline:1.5px solid var(--ink);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;max-width:1240px;margin:auto;padding:clamp(28px,5vh,52px) max(24px,6.5vw) clamp(10px,2vh,22px)}
+h1{font-size:clamp(32px,4.4vw,44px);line-height:1.1;letter-spacing:.02em}
+main{display:grid;gap:clamp(30px,4.5vh,48px) clamp(36px,7vw,112px);padding:clamp(16px,2.5vh,28px) max(24px,6.5vw) 72px;grid-template:"lv" "goal" "play"/minmax(0,1fr);max-width:1240px;margin:auto}
+#lv{grid-area:lv;display:flex;gap:clamp(12px,2vw,20px)}
+#lv button{flex:0 1 54px;text-align:center;font-size:15px;line-height:1.3;color:var(--soft);transition:color .3s}
+#lv canvas{width:100%;height:auto;aspect-ratio:1;margin-bottom:9px;box-shadow:0 1px 2px rgba(60,35,15,.22);transition:transform .35s,box-shadow .35s}
+#lv button:hover canvas{transform:translateY(-2px)}
+#lv [aria-pressed=true]{color:var(--ink)}#lv [aria-pressed=true] canvas{transform:translateY(-5px);box-shadow:0 8px 12px -3px rgba(60,35,15,.38)}
+#lv [aria-pressed=true] span{border-bottom:1.5px solid}
+</style>
+<header><h1>Orizumi</h1><button id="openmenu" class="text">Menu</button></header>
+<main>
+<nav id="lv" aria-label="Level"></nav>
+<style>
+.play{grid-area:play;width:min(100%,max(330px,100vh - 250px));justify-self:center}
+.board{position:relative;aspect-ratio:1}
+/* the margin around the grid hangs outside the column, so the paper lines up with the title */
+@media(min-width:660px){.play{margin:0 0 0 -8%}}
+#art,#bd{position:absolute;inset:0;width:100%;height:100%}#bd{touch-action:none;user-select:none;-webkit-user-select:none}
+#dots{transition:opacity 1.1s .25s}.done #dots{opacity:0;pointer-events:none}
+.dot{cursor:pointer;outline:none}.dot .d{transition:r .2s}.dot:hover .d{r:.1px}.dot:focus-visible .d{r:.1px;stroke-width:.04px}
+.bar{display:flex;gap:clamp(14px,3vw,30px);align-items:center;padding:clamp(10px,2.2vh,24px) 9.2% 0}
+.bar .text{flex:none;display:flex;gap:7px;align-items:center;color:var(--ink)}
+.bar svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.bar button:disabled{color:color-mix(in srgb,var(--ink) 48%,var(--bg));text-decoration:none}
+#fold{margin-left:auto;flex:1 1 120px;max-width:200px;white-space:nowrap;min-height:52px;background:var(--lv);color:#2f2622;font-size:20px;box-shadow:0 1px 2px rgba(60,35,15,.2),0 7px 16px -4px rgba(60,35,15,.28);transition:transform .3s,box-shadow .3s,background .4s,color .4s}
+#fold:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 1px 2px rgba(0,0,0,.14),0 12px 20px -5px rgba(0,0,0,.28)}
+#fold:disabled{background:transparent;box-shadow:none;color:color-mix(in srgb,var(--ink) 48%,var(--bg))}
+.goal{grid-area:goal;display:grid;grid-template-columns:116px minmax(0,1fr);gap:0 22px;align-content:start}
+#goal{width:100%;grid-row:span 5}
+#name{justify-self:start;letter-spacing:.06em;min-height:36px;overflow-wrap:anywhere;text-align:left}#letters{letter-spacing:.06em}#letters:empty,#name:empty,#share[hidden],#via[hidden]{display:none}#name{margin-right:20px}#share{min-height:36px}
+#via{display:flex;flex-wrap:wrap;gap:0 20px;font-size:16px}#via>*{color:var(--soft);text-decoration:none;min-height:44px;display:flex;align-items:center}#via>:hover{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+#openf{display:flex;gap:16px;align-items:center}#openf[hidden]{display:none}#code{font:inherit;font-size:17px;letter-spacing:.06em;width:11.5em;min-height:44px;color:var(--ink);background:none;border:0;border-bottom:1.3px solid var(--soft);border-radius:0;padding:0}#code:focus{outline:none;border-bottom-color:var(--ink);box-shadow:0 1px var(--ink)}#code::placeholder{color:var(--soft);opacity:.7}
+#cnt{font-size:clamp(25px,3vw,31px);line-height:1.25}
+#msg{min-height:1.6em;color:var(--soft)}#sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.more{color:var(--soft);font-size:16px}.more>div{display:flex;flex-wrap:wrap;gap:0 24px}
+.more label{display:flex;gap:11px;align-items:center;min-height:44px;cursor:pointer}.more input{appearance:none;width:17px;height:17px;margin:0;border:1.3px solid currentColor;flex:none}.more input:checked{background:currentColor;box-shadow:inset 0 0 0 3px var(--bg)}
+@media(min-width:660px){main{grid-template:"lv lv" auto "play goal" 1fr/minmax(0,1.7fr) minmax(0,1fr)}.play{justify-self:start;width:min(104%,max(330px,100vh - 270px))}.goal{display:block}#goal{width:min(100%,210px);margin:0 0 22px -10px}#msg{margin-top:4px}}
+@media(max-width:500px){.bar{padding:10px 5% 0 9.2%;gap:14px}#fold{font-size:18px}}
+@media(min-width:660px) and (max-width:899px){.goal{padding-top:26px}}
+@media(min-width:900px){main{grid-template:"play lv" auto "play goal" 1fr/minmax(0,1.7fr) minmax(0,1fr)}}
+</style>
+<section class="goal" aria-label="Target"><svg id="goal" viewBox="-.2 -.2 4.4 4.4" role="img" aria-label="Target shape"></svg><p id="cnt"></p><p id="msg" aria-hidden="true"></p><button id="share" class="text" aria-controls="via">Share</button><div id="via" hidden></div><p id="sr" role="status"></p></section>
+<section class="play"><div class="board" id="board"><canvas id="art"></canvas><svg id="bd" viewBox="-.45 -.45 4.9 4.9" role="group" aria-label="Folding board"><g id="dots"></g></svg></div>
+<div class="bar"><button id="undo" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3 3 7l4 4M3 7h9a5 5 0 0 1 0 10H7"/></svg>Undo</button><button id="redo" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 3 4 4-4 4m4-4H8a5 5 0 0 0 0 10h5"/></svg>Redo</button><button id="fold">Fold</button></div></section>
+</main>
+<style>
+dialog{margin:0 0 0 auto;height:100%;max-height:none;width:min(430px,100%);max-width:none;border:0;padding:0;background:var(--panel);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog[open]{animation:in .45s cubic-bezier(.2,.7,.2,1)}@keyframes in{from{transform:translateX(30%);opacity:0}}
+dialog::backdrop{background:rgba(45,30,25,.32)}
+dialog header{position:sticky;top:0;background:var(--panel);padding:20px 26px 8px;z-index:1}
+dialog h2{font-size:30px;line-height:1.2}
+#log{padding:0 26px 44px}#log h3{font-size:19px;margin:22px 0 8px}
+#log ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
+#log li button{width:100%;text-align:left;font-size:15px;line-height:1.35;display:block;color:var(--soft)}
+#log svg{width:100%;margin-bottom:7px;transition:transform .35s}#log button:hover svg{transform:translateY(-3px)}#log button:hover{color:var(--ink)}
+#menu{width:min(350px,88%)}#inmenu{padding:10px 26px 40px;display:grid;gap:22px}
+#inmenu>*{grid-area:auto;align-self:start}#inmenu #lv{gap:12px}#inmenu #lv canvas{margin-bottom:6px}#inmenu .more{font-size:18px}#inmenu .more>div{display:grid}#inmenu .more button{text-align:left}#inmenu #openf{display:flex}#inmenu #openf[hidden]{display:none}#code{width:100%}
+#ferr:empty{display:none}#ferr{color:var(--soft)}
+/* phone: only the board and what you fold with; the rest waits in the menu */
+@media(max-width:659px){
+html,body{height:100%}body{display:flex;flex-direction:column}
+body>header{width:100%;margin:0;padding:18px 20px 0}body>header h1{font-size:28px}
+main{flex:1;width:100%;margin:0;gap:6px;padding:8px 8px 28px;grid-template:"goal" "play"/minmax(0,1fr);align-content:center}
+.goal{display:flex;flex-wrap:wrap;gap:0 18px;align-items:baseline;padding:0 12px;margin:0 6%}
+#goal{display:none}.noline #goal{display:block;width:92px;align-self:center}
+#cnt{font-size:18px;color:var(--soft)}#msg{min-height:0;font-size:17px;margin-left:auto}
+.play{width:min(100%,calc(100dvh - 190px))}.bar{padding:6px 6% 0 9.2%}}
+#log [aria-current]{color:var(--ink)}#log b{display:block;font-weight:400;font-size:13px;letter-spacing:.02em;overflow-wrap:anywhere}
+</style>
+<dialog id="menu" aria-labelledby="mh"><header><h2 id="mh">Menu</h2><button id="closemenu" class="text">Close</button></header><div id="inmenu"><div id="tag"><button id="name" class="text" title="Copy name"></button><p id="letters"></p></div><section class="more"><label><input type="checkbox" id="over" checked>Show target</label>
+<label><input type="checkbox" id="sound">Sound</label>
+<div><button id="reset" class="text">Fresh sheet</button><button id="sol" class="text">Show solution</button><button id="next" class="text">Skip</button></div>
+<div><button id="make" class="text">Make a shape</button><button id="ask" class="text" aria-expanded="false" aria-controls="openf">Open a puzzle</button></div>
+<form id="openf" hidden><input id="code" aria-label="Puzzle name or fold letters" placeholder="Z…" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="120"><button class="text">Open</button></form><p id="ferr" role="status"></p><button id="openlog" class="text">History</button></section></div></dialog>
+<dialog id="logs" aria-labelledby="lh"><header><h2 id="lh">History</h2><button id="closelog" class="text">Close</button></header><div id="log"></div></dialog>
+<script id="engine">/*ENGINE*/
+/*CODEC*/</script>
+<script>/*SOUND*/</script>
+<script>/*PUZZLES*/</script>
+<script>{
+// PUZ, in puzzles.js, holds each puzzle as fold letters; split once here
+const PUZ=Object.fromEntries(Object.entries(PUZZLES).map(([k,v])=>[k,v.split(" ")]));
+// A puzzle keeps its place in the lists b to f for good, so saved results and history stay valid. Its level is separate:
+// LEVELS has one letter per puzzle, b to f for Easy to Master. A capital means it falls between two levels and is not dealt.
+const lev=(l,i)=>LEVELS[l]?LEVELS[l][i].toLowerCase():l,POOL={b:[],c:[],d:[],e:[],f:[]};
+for(const l in LEVELS)[...LEVELS[l]].forEach((v,i)=>POOL[v]?.push([l,i]));
+const $=i=>document.getElementById(i),F=Fold,still=matchMedia('(prefers-reduced-motion:reduce)');
+// other sets in PUZ are from earlier versions, kept so saved results still show
+// The rule behind the levels, checked against 52 ratings by a test player: the number of folds, then how many times
+// the most-moved visible edge has been mirrored.
+const LV={b:['Easy','3 folds, all along edges you can see.'],c:['Medium','4 folds. At least two leave no edge behind.'],d:['Hard','5 folds. Every edge has been mirrored at most once.'],e:['Expert','5 folds. Some edge has been mirrored twice.'],f:['Master','5 folds. Some edge has been mirrored three times or more.']};
+// level inks, lightest to darkest with difficulty: [sheet, dark ring, pale ring, mid ring]
+const DYE={b:['#ffe07a','#eeb32c','#fff8d9','#ffcb45'],c:['#ffb183','#ee7a3a','#ffead9','#ff9459'],d:['#fb8ba0','#db4e70','#ffe1e7','#f06a86'],e:['#c193f2','#8a55d0','#f3e9ff','#a66fe6'],f:['#5590dc','#285eb0','#d9e9fd','#3a76c8'],x:['#9fdcc2','#4ba884','#e5f7ef','#74c7a5']}; // x: shapes opened by name or made by the player
+const dye=l=>DYE[l]||['#b4b4b4','#8a8a8a','#ececec','#9e9e9e'];
+// the folds of a puzzle: from the list, or for a shape opened by name, the shortest known so far
+const folds=(l,i)=>l==='x'?st.own[i]?.best||i:PUZ[l][i],par=(l,i)=>folds(l,i).length/2;
+const proven=(l,i)=>l!=='x'||!!st.own[i]?.sure;
+let st={sound:false,own:{},from:'b',make:false,lv:'c',id:0,sy:0,mv:[],re:[],cr:[],done:false,seen:false,over:true,log:[]};
+let title='',shown=null,moved=false,drawn=false,target,goalKey,goalPath,solution,hist,a=null,line=null,side=1,busy=false,hover=null,run=0;
+const START=()=>({shape:F.SQUARE,layers:[{P:F.SQUARE[0],up:true,M:[1,0,0,1,0,0]}]});
+// affine maps [a,b,c,d,e,f] as in canvas: x'=ax+cy+e, y'=bx+dy+f
+const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+// squash across line l: k=-1 is the mirror image, k=1 leaves points alone
+const across=([x,y,c],k)=>{const n=x*x+y*y,g=(k-1)/n;return[1+g*x*x,g*x*y,g*x*y,1+g*y*y,-g*x*c,-g*y*c]};
+const pts=P=>P.map(p=>p[0].toFixed(4)+','+p[1].toFixed(4)).join(' ');
+const cur=()=>hist[hist.length-1];
+function apply(s,[l,sg]){
+  const r=F.fold(s.shape,l,sg);if(!r.ok)return r;
+  const keep=[],flap=[];
+  for(const L of s.layers){const q=F.fold([L.P],l,sg);q.keep.forEach(P=>keep.push({P,up:L.up,M:L.M}));q.flap.forEach(P=>flap.unshift({P,up:!L.up,M:mul(across(l,-1),L.M)}))}
+  return{ok:true,shape:r.shape,layers:keep.concat(flap),keep,flap};
+}
+const square='<rect width="4" height="4" fill="none" stroke="var(--ink)" stroke-opacity=".28" stroke-width=".022"/>';
+const solid=(S,c)=>S.map(P=>`<polygon points="${pts(P)}" fill="${c}" stroke="${c}" stroke-width=".02"/>`).join('');
+const specks=Array.from({length:25},(_,i)=>`<circle cx="${i%5}" cy="${i/5|0}" r=".035" fill="#a39287"/>`).join('');
+// ---- the board is painted on a canvas that is wiped on every frame ----
+const cv=$('art'),screen=cv.getContext('2d'),col={};let g=screen;
+const off=()=>document.createElement('canvas').getContext('2d'),base=off(),flapA=off(),flapB=off();let based=null;
+function colours(){const p=document.createElement('i');document.body.append(p);for(const k of['bg','ink']){p.style.color=`var(--${k})`;col[k]=getComputedStyle(p).color}p.remove()}
+const trace=(p,P)=>{const Q=F.area(P)<0?P.slice().reverse():P;Q.forEach((v,i)=>i?p.lineTo(v[0],v[1]):p.moveTo(v[0],v[1]));p.closePath()};
+// Every fold leaves creases, kept in flat-sheet coordinates so they stay on the paper after an undo.
+function press(s,[l]){
+  const seen=new Set(st.cr.map(String));
+  for(const{P,M}of s.layers){const q=F.fold([P],l,1);if(!q.keep.length||!q.flap.length)continue;
+    const e=q.keep[0].filter(p=>Math.abs(l[0]*p[0]+l[1]*p[1]-l[2])<1e-6);if(e.length<2)continue;
+    const c=[e[0],e[e.length-1]].map(([x,y])=>{x-=M[4];y-=M[5];return[M[0]*x+M[1]*y,M[2]*x+M[3]*y].map(v=>+v.toFixed(4))}).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).flat();
+    if(!seen.has(String(c))){seen.add(String(c));st.cr.push(c)}}
+}
+const shape=L=>{const p=new Path2D();L.forEach(P=>trace(p,P));return p};
+function wipe(){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);const k=cv.width/4.9;g.setTransform(k,0,0,k,.45*k,.45*k);g.lineJoin=g.lineCap='round';g.setLineDash([])}
+// paint layers once onto a hidden canvas, then only copy that picture
+function onto(c,L,mat,lift=true){if(c.canvas.width!==cv.width)c.canvas.width=c.canvas.height=cv.width;g=c;wipe();if(mat&&!st.done){g.globalAlpha=.26;g.strokeStyle=col.ink;g.lineWidth=.012;g.strokeRect(0,0,4,4);g.globalAlpha=1}paper(L,lift);g=screen}
+const copy=c=>g.drawImage(c.canvas,-.45,-.45,4.9,4.9);
+const wet=()=>still.matches?1:Math.min(1,Math.max(0,(performance.now()-soak)/900));
+function settle(s){const k=[s,print,wet(),cv.width,col.bg,st.done,st.cr.length];if(based&&k.every((v,i)=>v===based[i]))return;based=k;onto(base,s.layers,true)}
+function paper(L,shadow){
+  const k=g.canvas.width/4.9;g.shadowOffsetY=.035*k;
+  if(shadow){g.shadowColor='rgba(60,35,15,.2)';g.shadowBlur=.13*k;g.fillStyle='#fffdf9';g.fill(shape(L.map(x=>x.P)))}
+  for(const x of L){const p=shape([x.P]);
+    if(shadow){g.shadowColor='rgba(60,35,15,.1)';g.shadowBlur=.08*k}
+    g.fillStyle=x.up?dye(now())[0]:'#fffdf9';g.fill(p);g.shadowColor='transparent'; // each layer rests on the one below
+    g.globalAlpha=(x.up?1:.27)*wet(); // ink shows faintly through the back
+    if(print){print.setTransform(new DOMMatrix(mul(x.M,[4/INK,0,0,4/INK,0,0])));g.fillStyle=print;g.fill(p)}g.globalAlpha=1;
+    if(st.cr.length){g.save();g.clip(p);g.transform(...x.M);const w=new Path2D();for(const[a,b,c,d]of st.cr){w.moveTo(a,b);w.lineTo(c,d)}
+      g.strokeStyle=x.up?'rgba(60,30,20,.2)':'rgba(60,30,20,.15)';g.lineWidth=.012;g.stroke(w);g.restore()}
+    g.strokeStyle='rgba(60,35,20,.36)';g.lineWidth=.01;g.stroke(p)}
+}
+function edge(S,c,w){g.beginPath();for(const[p,q]of F.outline(S)){g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])}g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+function rule(p,q,dash){g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=.055;g.setLineDash([]);g.stroke();g.strokeStyle='#2f2622';g.lineWidth=.022;g.setLineDash(dash);g.stroke();g.setLineDash([])}
+// Suminagashi. Each ink drop of radius r at c pushes all earlier ink outwards: p -> c+(p-c)*sqrt(1+r^2/|p-c|^2).
+// To colour a pixel, undo the stirring, then undo the drops from last to first until one covers it.
+const INK=700;
+function marble(id,INK,ink){
+  let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619);
+  const R=()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  // fine ink rings between wide drops of clear water, as in the real thing
+  const C=ink.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))),n=2+(R()*2|0),D=[],drop=(x,y,w,c)=>D.push([x+(R()-.5)*.07,y+(R()-.5)*.07,w*w,w,c]);
+  const turn=R()*6.283,at=Array.from({length:n},(_,i)=>{const t=turn+6.283*(i+R()*.5)/n,q=.8+R()*.9;return[2+q*Math.cos(t),2+q*Math.sin(t)]});
+  for(let t=0;t<17;t++)for(const[x,y]of at){drop(x,y,.12+R()*.09,C[R()<.5?1:R()<.6?3:2]);drop(x,y,.3+R()*.2,C[0])}
+  const W=Array.from({length:8},(_,i)=>{const t=R()*6.283,f=(i<3?.7:i<6?1.9:4.2)*(1+R()*.6);return[Math.cos(t)*f,Math.sin(t)*f,R()*6.283,(i<3?.26:i<6?.07:.018)*(1+R()*.5),t+1.57+(R()-.5)]}).map(([a,b,c,d,t])=>[a,b,c,d*Math.cos(t),d*Math.sin(t)]);
+  const o=new Uint8ClampedArray(INK*INK*4),s=4/INK;
+  for(let j=0,k=0;j<INK;j++)for(let i=0;i<INK;i++,k+=4){
+    let X=i*s,Y=j*s;for(const w of W){const v=Math.sin(w[0]*X+w[1]*Y+w[2]);X+=w[3]*v;Y+=w[4]*v}
+    let left=1,r=0,G=0,b=0,soft=s*1.15; // soft: one pixel, as wide as it was before the later drops squeezed it
+    for(let q=D.length-1;q>=0;q--){const d=D[q],dx=X-d[0],dy=Y-d[1],m=dx*dx+dy*dy;
+      const t=m>(d[3]+soft)*(d[3]+soft)?0:(d[3]-Math.sqrt(m))/soft+.5;
+      if(t>0){const u=left*Math.min(1,t),l=d[4];r+=u*l[0];G+=u*l[1];b+=u*l[2];left-=u;if(left<.01)break}
+      const z=m>d[2]?Math.sqrt(1-d[2]/m):0;if(z)soft=Math.min(soft/z,.3);X=d[0]+dx*z;Y=d[1]+dy*z}
+    o[k]=r+left*C[0][0];o[k+1]=G+left*C[0][1];o[k+2]=b+left*C[0][2];o[k+3]=255}
+  return o;
+}
+// Sheets are marbled in a worker, one ahead, so a new shape never waits for its paper.
+const sheets=new Map();let print=null,soak=-1e9,worker=null,ahead='';
+const toCanvas=(o,n,c=document.createElement('canvas'))=>{c.width=c.height=n;c.getContext('2d').putImageData(new ImageData(o,n,n),0,0);return c};
+function dried({id,n,o}){
+  if(n!==INK){const c=$('l'+id[0])?.querySelector('canvas');if(c)toCanvas(o,n,c);return}
+  sheets.set(id,g.createPattern(toCanvas(o,n),'repeat'));for(const k of sheets.keys())if(sheets.size>3&&k!==st.ink&&k!==ahead)sheets.delete(k);
+  if(id===st.ink){print=sheets.get(id);soak=performance.now();if(hist&&!busy)draw()}
+}
+const asked=new Set();
+function order(id,n=INK){if(n===INK&&(sheets.has(id)||asked.has(id)))return;asked.add(id);const j={id,n,ink:dye(id.split(':')[0])};
+  worker?worker.postMessage(j):setTimeout(()=>{asked.delete(id);dried({...j,o:marble(id,n,j.ink)})},30)}
+try{worker=new Worker(URL.createObjectURL(new Blob([`const marble=${marble};onmessage=({data:{id,n,ink}})=>{const o=marble(id,n,ink);postMessage({id,n,o},[o.buffer])}`],{type:'text/javascript'})));
+  worker.onmessage=e=>{asked.delete(e.data.id);dried(e.data)};worker.onerror=()=>{worker=null;asked.clear();order(st.ink);swatches()}}catch{}
+const swatches=()=>{for(const l in LV)order(l+':t1',150)};
+const nextInk=()=>{ahead=now()+':'+Math.random().toString(36).slice(2,9);order(ahead)};
+// the part of a line inside the sheet area
+function ends([x,y,c]){const o=[],add=(p,q)=>{if(p>-1e-9&&p<4+1e-9&&q>-1e-9&&q<4+1e-9&&!o.some(v=>Math.hypot(v[0]-p,v[1]-q)<1e-6))o.push([p,q])};
+  if(y){add(0,c/y);add(4,(c-4*x)/y)}if(x){add(c/x,0);add((c-4*y)/x,4)}return o}
+const again=()=>{if(!moved){moved=true;requestAnimationFrame(()=>{moved=false;if(!busy)draw()})}};
+// The target outline: the page's ink colour on the bare ground, dark with a light edge wherever it meets the paper.
+const mark=off(),onPaper=off(),mask=off();let marked=null;
+function outlined(s){
+  const k=[s,goalKey,cv.width,col.ink];if(marked&&k.every((v,i)=>v===marked[i]))return;marked=k;
+  const line=(c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.stroke(goalPath)},size=c=>{if(c.canvas.width!==cv.width)c.canvas.width=c.canvas.height=cv.width;g=c;wipe()};
+  size(onPaper);line('rgba(255,253,248,.85)',.092);line('#2f2622',.052);
+  const p=shape(s.layers.map(x=>x.P));
+  size(mask);g.fill(p);g.lineWidth=.1;g.stroke(p);onPaper.globalCompositeOperation='destination-in';onPaper.setTransform(1,0,0,1,0,0);onPaper.drawImage(mask.canvas,0,0);onPaper.globalCompositeOperation='source-over';
+  size(mark);line(col.ink,.045);g.setTransform(1,0,0,1,0,0);g.drawImage(onPaper.canvas,0,0);g=screen;
+}
+// Where the paper's edge already lies on the target, the outline gets a white core. New stretches fade in.
+let met={for:null,list:[]};
+function inlay(s){
+  if(met.for!==s||met.goal!==goalKey){const old=met.goal===goalKey?new Set(met.list.map(x=>x.k)):null,now=performance.now();
+    met={for:s,goal:goalKey,list:F.shared(s.shape,target).map(([p,q])=>{const k=[...p,...q].map(v=>v.toFixed(3)).join();return{p,q,k,t:!old||old.has(k)||still.matches?0:now}})}}
+  const now=performance.now();let more=false;
+  g.lineCap='butt';g.strokeStyle='#fffdf8';g.lineWidth=.021;
+  for(const{p,q,t}of met.list){const f=Math.min(1,(now-t)/800);if(f<1)more=true;g.globalAlpha=f;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke()}
+  g.globalAlpha=1;
+  if(more)again();
+}
+function draw(){
+  const s=cur();settle(s);wipe();copy(base);if(wet()<1)again();
+  if(line){
+    const r=F.fold(s.shape,line,side),e=ends(line),bad=r.reason==='outside';g.lineCap='butt';
+    if(r.flap.length){const p=shape(r.flap);g.fillStyle=bad?'rgba(255,255,255,.3)':'rgba(255,255,255,.58)';g.fill(p);
+      if(bad){g.save();g.clip(p);g.beginPath();for(let x=-5;x<9;x+=.16){g.moveTo(x,-.5);g.lineTo(x+5,4.5)}g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=.014;g.stroke();g.restore()}
+      edge(r.flap,'rgba(0,0,0,.55)',.012)}
+    if(e.length>1)rule(e[0],e[1],[.09,.07]);
+  }else if(a&&hover)rule(a,hover,[]);
+  if(st.over&&!st.done&&!st.make){outlined(s);copy(mark);inlay(s)}
+  document.querySelectorAll('.dot .d').forEach((d,i)=>{const on=a&&a[0]===i%5&&a[1]===(i/5|0);d.setAttribute('fill',on?'#2f2622':'#fff');d.setAttribute('stroke',on?'#fff':'#2f2622');d.setAttribute('r',on?.1:.052)});
+  const n=hist.length-1;$('board').classList.toggle('done',st.done);document.body.classList.toggle('noline',!st.over&&!st.make);label(n);
+  $('fold').textContent=st.done?'Next shape':'Fold';$('fold').disabled=!st.done&&(busy||!line||!F.fold(s.shape,line,side).ok);$('redo').disabled=busy||!st.re.length;
+  $('undo').disabled=!n&&!line&&!a;$('reset').disabled=!n&&!st.cr.length;
+}
+function label(n){
+  if(st.make){const t=Code.write(st.mv),ok=n&&n<11;$('cnt').textContent=n===1?'1 fold':`${n} folds`;$('name').textContent=ok?Code.name(t):'';$('letters').textContent='';if(shown!==cur()){shown=cur();$('goal').innerHTML=square+solid(shown.shape,'var(--ink)')+specks}}
+  else{const need=par(st.lv,st.id);$('cnt').textContent=!proven(st.lv,st.id)&&st.own[st.id]?.tried?`${n} folds, best known ${need}`:n>need?`${n} folds, ${need} possible`:`${n} of ${need} folds`;
+    $('name').textContent=title;$('letters').textContent=st.done?Code.write(st.mv).match(/../g).join(' '):''}
+  $('sol').disabled=st.make;$('over').disabled=st.make;$('share').hidden=!$('name').textContent;
+}
+function say(t,short=''){$('sr').textContent=t;$('msg').textContent=short}
+const hint=t=>st.log.length?'':t; // until the first shape is matched
+const IDLE='Pick two points to set a fold line.';
+const idle=()=>say(IDLE,hint('Pick two points.'));
+function setLine(p,q){
+  line=F.lineOf(p,q);a=null;hover=null;const s=cur().shape,r=[1,-1].map(k=>F.fold(s,line,k));
+  if(r[0].reason==='miss'){line=null;say('That line does not cross the paper. Pick two other points.','Misses the paper');return draw()}
+  side=r[0].ok?1:-1;
+  if(r[0].ok&&r[1].ok)say('Press Fold, or tap the other side of the line to fold that part instead.',hint('Tap the other side to switch.'));
+  else if(r[0].ok||r[1].ok)say('Press Fold. Only this side can fold; the other would land outside the grid.');
+  else say('Neither side fits: the flap would land outside the grid. Pick another line.','Lands outside the grid');
+  draw();
+}
+function pick(p){
+  if(busy||st.done)return;
+  if(a&&(a[0]!==p[0]||a[1]!==p[1]))return setLine(a,p);
+  if(a){a=null;idle()}else{line=null;a=p;say('Now pick the second point.',hint('And a second.'))}
+  hover=null;draw();
+}
+// Sound is off until asked for. Browsers only allow it after a touch or key, so a remembered "on" waits for the first one.
+let snd=null,actx=null;
+function listen(){
+  if(st.sound&&!actx)try{actx=new(window.AudioContext||window.webkitAudioContext)();snd=Soundscape(actx);snd.level('out',1/3);snd.level('sea',.437);snd.level('paper',.288);}catch{actx=null;return}
+  if(!actx)return;if(st.sound){if(!document.hidden)actx.resume();if(!snd.on){snd.on=true;snd.play(true)}}else if(snd.on){snd.on=false;snd.play(false);setTimeout(()=>{if(!snd.on)actx.suspend()},2500)}
+}
+for(const k of['pointerdown','keydown'])addEventListener(k,()=>{if(st.sound&&!actx)listen()},true);
+document.addEventListener('visibilitychange',()=>{if(actx&&st.sound)document.hidden?actx.suspend():actx.resume()});
+$('sound').onchange=e=>{st.sound=e.target.checked;listen();save()};
+function animate(from,mv,res,then){
+  if(snd?.on)snd.fold();
+  const my=++run;busy=true;
+  if(still.matches){busy=false;return then()}
+  const l=mv[0],D=640;let t0=0;based=null;
+  onto(base,res.keep,true);onto(flapA,res.flap.map(x=>({...x,up:!x.up})).reverse(),false,false);onto(flapB,res.flap);
+  const step=t=>{if(my!==run)return;t0||=t;
+    const k=Math.min(1,Math.max(0,(t-t0)/D)),e=k*k*(3-2*k),f=(1+Math.cos(Math.PI*e))/2; // f: 1 flat before, 0 folded over
+    wipe();copy(base);g.transform(...across(l,1-2*f));copy(e<.5?flapA:flapB);
+    if(k<1)requestAnimationFrame(step);else{busy=false;then()}};
+  requestAnimationFrame(step);$('fold').disabled=$('redo').disabled=true;$('undo').disabled=$('reset').disabled=false;
+}
+function commit(){
+  if(st.done)return fresh(home());
+  if(busy||!line)return;st.re=[];doFold([line,side]);
+}
+function doFold(mv){
+  const s=cur(),r=apply(s,mv);if(!r.ok)return;
+  a=line=null;press(s,mv);hist.push(r);st.mv.push(mv);
+  animate(s,mv,r,()=>{check();draw();save()});
+}
+function check(){
+  if(st.make)return idle();
+  const n=hist.length-1;let p=par(st.lv,st.id);
+  if(F.key(cur().shape)!==goalKey)return n>=p?say(`Not there yet after ${n} folds. Keep going, or undo.`):idle();
+  st.done=true;
+  if(st.lv==='x'&&n<p){st.own[st.id].best=Code.write(st.mv);p=n} // a shorter way than any known
+  say(st.seen?'That is the solution. Take a fresh sheet to fold it yourself.':n===p?`Matched in ${n} folds, the fewest ${proven(st.lv,st.id)?'possible':'known'}.`:`Matched in ${n} folds, but it can be done in ${p}. Undo, or take a fresh sheet, to look for it.`);
+  // history: best fold count, 0 while only the solution has been seen
+  record(st.lv,st.id,st.sy,st.seen?0:n);
+}
+const build=(lv,id,sy)=>{const sol=Code.turn(Code.read(folds(lv,id)),sy);return[Code.shapeOf(sol),sol]};
+const nameOf=(lv,id,sy)=>Code.name(lv==='x'?id:Code.write(Code.turn(Code.read(PUZ[lv][id]),sy)));
+const now=()=>st.make?'x':lev(st.lv,st.id),home=()=>LV[now()]?now():LV[st.from]?st.from:'b';
+// A shape that is in the list opens as that puzzle; any other is kept under its own fold letters.
+function find(t){const sol=Code.read(t);for(let y=0;y<8;y++){const u=Code.write(Code.turn(sol,y));for(const l in LV){const i=PUZ[l].indexOf(u);if(i>=0)for(let z=0;z<8;z++)if(Code.write(Code.turn(Code.read(u),z))===t)return[l,i,z]}}return['x',t,0]}
+// Look for a shorter way in the background. Up to 4 folds the minimum is certain; beyond that it is the best known.
+let solver=null;
+function study(t){
+  const n=t.length/2,o=st.own[t]||={best:t,sure:n<2};if(o.sure||o.tried)return;
+  try{solver||=new Worker(URL.createObjectURL(new Blob([$('engine').textContent+';onmessage=({data:t})=>{const r=Code.shortest(Code.shapeOf(Code.read(t)),Math.min(3,t.length/2-1));postMessage([t,r&&Code.write(r)])}'],{type:'text/javascript'})));
+    solver.onmessage=({data:[t,r]})=>{const o=st.own[t];if(!o)return;o.tried=true;if(r&&r.length<=o.best.length){o.best=r;o.sure=true}else if(o.best.length<=8)o.sure=true;
+      if(st.lv==='x'&&st.id===t&&!st.make){if(!st.seen||!busy)solution=build('x',t,0)[1];if(!busy)draw()}save()};
+    solver.postMessage(t)}catch{}
+}
+function record(lv,id,sy,n){const e=st.log.find(x=>x[0]===lv&&x[1]===id&&x[2]===sy);if(!e)st.log.push([lv,id,sy,n]);else if(n)e[3]=e[3]?Math.min(e[3],n):n}
+const thumbs={},pic=(l,i,y)=>thumbs[[l,i,y]]||=solid(build(l,i,y)[0],dye(lev(l,i))[0]);
+function logs(){
+  const of=f=>st.log.map((x,k)=>[...x,k]).filter(f).reverse(),all=[...Object.keys(LV).map(l=>[LV[l][0],of(x=>lev(x[0],x[1])===l)]),['By name',of(x=>x[0]==='x')],['Earlier',of(x=>x[0]!=='x'&&!LV[lev(x[0],x[1])])]].filter(x=>x[1].length);
+  $('log').innerHTML=all.map(([t,L])=>`<h3>${t}</h3><ul>${L.map(([l,i,y,n,k])=>{const p=par(l,i),c=!n?'Unsolved':n===p?`${n} folds`:`${n} folds, ${p} possible`;
+    return`<li><button data-k="${k}"${l===st.lv&&i===st.id&&y===st.sy?' aria-current="true"':''} aria-label="Play again: ${t}, ${c}"><svg viewBox="-.05 -.05 4.1 4.1">${square}${pic(l,i,y)}</svg><b>${nameOf(l,i,y)}</b>${c}</button></li>`}).join('')}</ul>`).join('')||'<p>Nothing here yet.</p>';
+}
+// On a phone the levels and Share move into the menu, and back when the window grows.
+const small=matchMedia('(max-width:659px)'),shut=()=>{if($('menu').open)$('menu').close()};
+function place(){
+  if(small.matches){$('inmenu').prepend($('lv'));$('tag').after($('share'),$('via'))}
+  else{shut();document.querySelector('main').prepend($('lv'));$('msg').after($('share'),$('via'))}}
+place();small.addEventListener('change',place);
+$('openmenu').onclick=()=>$('menu').showModal();$('closemenu').onclick=shut;
+$('menu').onclick=e=>{if(e.target===$('menu')||e.target.closest('#lv button,#reset,#sol,#next,#make'))shut()};
+$('openlog').onclick=()=>{shut();logs();$('logs').showModal()};$('closelog').onclick=()=>$('logs').close();
+$('logs').onclick=e=>{if(e.target===$('logs'))return $('logs').close();const b=e.target.closest('[data-k]');if(!b)return;const[lv,id,sy]=st.log[b.dataset.k];$('logs').close();deal(lv,id,sy);say('Same shape, clean paper. '+IDLE)};
+function load(){
+  run++;busy=false;if(!String(st.ink).startsWith(now()+':'))st.ink=[now()+':',st.id,st.sy].join();print=sheets.get(st.ink)||null;order(st.ink);if(!drawn){drawn=true;swatches()}document.documentElement.style.setProperty('--lv',dye(now())[0]);if(ahead===st.ink||!ahead.startsWith(now()+':'))nextInk();if(st.lv==='x'&&!st.make)study(st.id);if(st.make){target=[];solution=[];goalKey='';title=''}else{[target,solution]=build(st.lv,st.id,st.sy);goalKey=F.key(target);title=nameOf(st.lv,st.id,st.sy)}goalPath=new Path2D();for(const[p,q]of F.outline(target)){goalPath.moveTo(p[0],p[1]);goalPath.lineTo(q[0],q[1])}
+  hist=[START()];for(const m of st.mv)hist.push(apply(cur(),m));a=line=null;
+  via(false);shown=null;$('goal').innerHTML=square+solid(target,'var(--ink)')+specks;
+  document.querySelectorAll('#lv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===now()));if(LV[now()])st.from=now();
+  $('over').checked=st.over;$('sound').checked=!!st.sound;draw();
+}
+function fresh(lv){
+  let t=0,l,id,sy;do{[l,id]=POOL[lv][Math.random()*POOL[lv].length|0];sy=Math.random()*8|0}while(t++<50&&(st.log.some(x=>x[0]===l&&x[1]===id)||(l===st.lv&&id===st.id)));
+  deal(l,id,sy);
+}
+function deal(lv,id,sy){Object.assign(st,{make:false,lv,id,sy,mv:[],re:[],cr:[],done:false,seen:false,ink:ahead});idle();load();save()}
+function restart(){run++;busy=false;hist=[START()];st.mv=[];st.re=[];st.cr=[];st.done=false;st.seen=false;a=line=null;idle();draw();save()}
+function save(){try{localStorage.setItem('fold-to-match',JSON.stringify(st))}catch{}}
+$('fold').onclick=commit;$('reset').onclick=restart;$('next').onclick=()=>fresh(home());
+$('undo').onclick=()=>{run++;busy=false;if(line||a){line=a=null}else if(hist.length>1){hist.pop();st.re.push(st.mv.pop());st.done=false}idle();draw();save()};
+$('redo').onclick=()=>{if(busy||!st.re.length)return;doFold(st.re.pop());idle()};
+$('lv').onclick=e=>{const b=e.target.closest('button');if(b)fresh(b.dataset.l)};
+$('make').onclick=()=>{Object.assign(st,{make:true,lv:'x',id:'',sy:0,mv:[],re:[],cr:[],done:false,seen:false});idle();load();save()};
+// A shape the player made goes into the history once its name or link leaves the page.
+function keep(){if(st.make){const id=Code.write(st.mv),[l,i,y]=find(id);if(l==='x')study(id);record(l,i,y,hist.length-1);save()}}
+$('name').onclick=async()=>{const t=$('name').textContent;if(!t)return;
+  keep();
+  try{await navigator.clipboard.writeText(t);shut();say(`Copied ${t}.`,'Copied')}catch{show(true);$('code').value=t;$('code').select();say('Copy the name from the box.','Copy it from the box')}};
+const show=on=>{$('ferr').textContent='';$('openf').hidden=!on;$('ask').setAttribute('aria-expanded',on);if(on)$('code').focus()};
+$('ask').onclick=()=>show($('openf').hidden);
+$('openf').onsubmit=e=>{e.preventDefault();const t=Code.parse($('code').value.replace(/^.*#/,''));if(!t){$('ferr').textContent='No such puzzle';return}shut();
+  $('code').value='';show(false);deal(...find(t))};
+// Sharing. A link is the site's address, then # and the puzzle's name; the part after # never reaches a server.
+const SITE='https://orangey-app.github.io/orizumi/',home0=/\.github\.io$/.test(location.hostname)?location.origin+location.pathname:SITE;
+const link=()=>home0+'#'+$('name').textContent;
+const words=()=>!st.make&&proven(st.lv,st.id)?`Can you fold this in ${par(st.lv,st.id)}?`:'Can you fold this?';
+// The picture: the sheet with the target on it, and the link, since some apps drop the link when there is a picture.
+function card(){
+  const c=document.createElement('canvas'),x=c.getContext('2d'),W=c.width=c.height=1080,S=660,L=(W-S)/2,T=110;
+  x.fillStyle='#fdf8ef';x.fillRect(0,0,W,W);x.save();x.translate(L,T);
+  x.shadowColor='rgba(60,35,15,.28)';x.shadowBlur=34;x.shadowOffsetY=12;x.fillStyle=dye(now())[0];x.fillRect(0,0,S,S);x.shadowColor='transparent';
+  if(print){print.setTransform(new DOMMatrix([S/INK,0,0,S/INK,0,0]));x.fillStyle=print;x.fillRect(0,0,S,S)}
+  x.scale(S/4,S/4);x.fillStyle=x.strokeStyle='#3a302b';x.lineWidth=.012;x.lineJoin='round';const p=shape(st.make?cur().shape:target);x.fill(p);x.stroke(p);x.restore();
+  x.fillStyle='#3a302b';x.textAlign='center';x.font='400 62px "Klee One",sans-serif';x.fillText('Orizumi',W/2,890);
+  const t=link().replace('https://','');let z=36;do x.font=`400 ${z}px "Klee One",sans-serif`;while(x.measureText(t).width>W-120&&--z>16);
+  x.fillStyle='#75675d';x.fillText(t,W/2,962);return c;
+}
+// Made without waiting: phones only open their share menu straight after a tap.
+const picture=()=>{const b=atob(card().toDataURL('image/png').split(',')[1]);return new File([Uint8Array.from(b,c=>c.charCodeAt(0))],`orizumi-${$('name').textContent}.png`,{type:'image/png'})};
+async function sheet(){
+  const d={title:'Orizumi',text:words(),url:link()};
+  try{const f={...d,files:[picture()]};if(navigator.canShare?.(f))Object.assign(d,f)}catch{}
+  try{await navigator.share(d);return true}catch(e){return e.name==='AbortError'}
+}
+const via=on=>{$('via').hidden=!on;$('share').setAttribute('aria-expanded',on)};
+function ways(){
+  const t=encodeURIComponent(words()),u=encodeURIComponent(link()),to=(n,h)=>`<a href="${h}" target="_blank" rel="noopener noreferrer">${n}</a>`;
+  $('via').innerHTML='<button data-do="copy">Copy link</button>'+to('WhatsApp',`https://wa.me/?text=${t}%20${u}`)+to('Bluesky',`https://bsky.app/intent/compose?text=${t}%20${u}`)+to('Reddit',`https://www.reddit.com/submit?url=${u}&title=${t}`)+to('X',`https://x.com/intent/tweet?text=${t}&url=${u}`)+'<button data-do="save">Save picture</button>';via(true);
+}
+// Phones have a share menu with every app in it. On a computer that menu is often bare, so a short list is used.
+$('share').onclick=async()=>{keep();if(!$('via').hidden)return via(false);if(navigator.share&&matchMedia('(pointer:coarse)').matches&&await sheet())return;ways()};
+$('via').onclick=async e=>{const k=e.target.dataset.do;
+  if(k==='save'){const a=document.createElement('a'),f=picture();a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+  if(k==='copy')try{await navigator.clipboard.writeText(link());via(false);shut();say('Link copied.','Link copied')}catch{show(true);$('code').value=link();$('code').select();say('Copy the link from the box.','Copy it from the box')}};
+// Opening a link: go to its puzzle, unless it is the one already on the board. The address is then tidied, so a reload keeps the folds.
+function arrive(){
+  const h=location.hash.slice(1);if(!h)return;let t=null;try{t=Code.parse(decodeURIComponent(h))}catch{}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  if(!t)return say('That link does not hold a puzzle.','No such puzzle');
+  if(st.make||Code.name(t)!==title){shut();if($('logs').open)$('logs').close();deal(...find(t))}
+}
+addEventListener('hashchange',arrive);
+$('over').onchange=e=>{st.over=e.target.checked;draw();save()};
+$('sol').onclick=()=>{restart();st.seen=true;let i=0;const my0=solution;
+  const go=()=>{if(i===solution.length||solution!==my0)return;const m=solution[i++];line=m[0];side=m[1];say(`Fold ${i} of ${solution.length}.`);draw();busy=true;const r0=run;
+    setTimeout(()=>{if(r0!==run||solution!==my0)return;const s=cur(),r=apply(s,m);line=null;press(s,m);hist.push(r);st.mv.push(m);animate(s,m,r,()=>{if(i===solution.length)check();draw();save();busy=i<solution.length;const r1=run;if(busy)setTimeout(()=>{if(r1===run){busy=false;go()}},350)})},900)};
+  go()};
+// the board: tap or drag between points, tap a side to choose it
+$('dots').innerHTML=Array.from({length:25},(_,i)=>`<g class="dot" data-i="${i}" tabindex="0" role="button" aria-label="Point, column ${i%5+1}, row ${(i/5|0)+1}"><circle cx="${i%5}" cy="${i/5|0}" r=".34" fill="transparent"/><circle class="d" cx="${i%5}" cy="${i/5|0}" r=".052" fill="#fff" stroke="#2f2622" stroke-width=".02"/></g>`).join('');
+const bd=$('bd'),at=e=>{const r=bd.getBoundingClientRect();return[(e.clientX-r.left)/r.width*4.9-.45,(e.clientY-r.top)/r.height*4.9-.45]};
+const near=([x,y])=>{const p=[Math.round(x),Math.round(y)];return p.every(v=>v>=0&&v<5)&&Math.hypot(x-p[0],y-p[1])<.34?p:null};
+let down=null;
+bd.onpointerdown=e=>{if(busy||st.done)return;const p=at(e),n=near(p);
+  if(n){const had=a;pick(n);down=a&&!had?n:null}
+  else if(line){const d=line[0]*p[0]+line[1]*p[1]-line[2],k=d>0?1:-1;side=k;
+    const r=F.fold(cur().shape,line,k);r.ok?say('Press Fold to fold this side.'):say('That flap would land outside the grid. Try the other side.','Lands outside the grid');draw()}
+  else if(a){a=null;idle();draw()}};
+bd.onpointermove=e=>{if(!a||busy)return;hover=near(at(e))||at(e);if(!moved){moved=true;requestAnimationFrame(()=>{moved=false;if(a&&!busy)draw()})}};
+bd.onpointerup=e=>{const n=near(at(e));if(down&&a&&n&&(n[0]!==down[0]||n[1]!==down[1]))setLine(down,n);down=null};
+$('dots').onkeydown=e=>{const g=e.target.closest('.dot');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();const i=+g.dataset.i;pick([i%5,i/5|0])}};
+addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===document.body)commit();if(e.key==='Escape'&&(a||line)){a=line=null;idle();draw()}const z=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&(z==='z'||z==='y')&&!$('logs').open){e.preventDefault();$(z==='y'||e.shiftKey?'redo':'undo').click()}});
+function boot(d){
+  let o=d&&d.lv?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('fold-to-match'))}catch{}
+  try{if(o&&!LV[o.lv]&&!o.ink&&Array.isArray(o.log)){st.log=o.log;st.over=o.over!==false;return fresh('b')}if(o&&(o.make||(o.lv==='x'?Code.parse(String(o.id))===o.id:PUZ[o.lv]&&PUZ[o.lv][o.id]))){Object.assign(st,o);if(!st.own||typeof st.own!=='object')st.own={};if(!Array.isArray(st.cr))st.cr=[];if(!Array.isArray(st.re))st.re=[];if(st.seen){st.mv=[];st.re=[];st.cr=[];st.seen=st.done=false}load();st.done?say('Already matched.'):idle();return}}catch{}
+  st.log=[];fresh('b');
+}
+$('lv').innerHTML=Object.keys(LV).map(l=>`<button id="l${l}" data-l="${l}" title="${LV[l][1]}" aria-pressed="false"><canvas width="1" height="1" style="background:${dye(l)[0]}"></canvas><span>${LV[l][0]}</span></button>`).join('');
+colours();
+const fit=()=>{const w=Math.round(cv.clientWidth*Math.min(2,devicePixelRatio||1));if(w&&w!==cv.width){cv.width=cv.height=w;if(hist&&!busy)draw()}};
+const ro=new ResizeObserver(fit);ro.observe(cv);fit();
+const theme=()=>{colours();if(hist&&!busy)draw()};
+const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+boot();arrive();
+}</script></body></html>

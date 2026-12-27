@@ -1,0 +1,6 @@
+node_modules/
+tests/shots/
+__pycache__/
+tools/score
+tools/generate
+*.log
