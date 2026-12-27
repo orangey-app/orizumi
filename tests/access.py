@@ -48,7 +48,7 @@ with P() as p:
         tab('undo') if pg.is_enabled('#undo') else None
         print(w,'keyboard only: solved',solved,'puzzles, switched sides',flips,'times')
     pg=new();pg.click('#ld');pg.wait_for_timeout(1500);assert not pg.is_checked('#plain')
-    pg.click('#openmenu');pg.check('#plain');pg.click('#closemenu');pg.reload();pg.wait_for_timeout(1200);assert pg.evaluate("document.getElementById('plain').checked");pg.screenshot(path=OUT/'plain.png')
+    pg.click('#openmenu');assert not pg.is_visible('#plain');pg.click('#settings');pg.check('#plain');pg.click('#closemenu');pg.reload();pg.wait_for_timeout(1200);assert pg.evaluate("document.getElementById('plain').checked");pg.screenshot(path=OUT/'plain.png')
     n=pg.evaluate("()=>{const c=document.getElementById('art'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s={};for(let i=0;i<d.length;i+=4)if(d[i+3]>250){const k=[d[i],d[i+1],d[i+2]].join();s[k]=(s[k]||0)+1}return Object.values(s).filter(v=>v>900).length}")
     pg=new(contrast='more');assert pg.is_checked('#plain');pg=new(forced_colors='active');assert pg.is_checked('#plain')
     print('plain paper: remembered, large flat colours',n,'| on by itself with high contrast')

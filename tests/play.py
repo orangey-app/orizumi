@@ -14,7 +14,7 @@ with P() as p:
         pg.goto((ROOT/'index.html').as_uri());pg.wait_for_timeout(900)
         ck=pg.click
         def click(sel,**k):
-            if any(sel.startswith(x) for x in(*(('#lb','#lc','#ld','#le','#lf') if w<660 else ()),'#next','#sol','#reset','#make','#ask','#name','#openlog')) and pg.is_visible('#openmenu') and not pg.evaluate("document.getElementById('menu').open"):ck('#openmenu');pg.wait_for_timeout(500)
+            if any(sel.startswith(x) for x in(*(('#lb','#lc','#ld','#le','#lf') if w<660 else ()),'#sol','#reset','#make','#ask','#name','#openlog')) and pg.is_visible('#openmenu') and not pg.evaluate("document.getElementById('menu').open"):ck('#openmenu');pg.wait_for_timeout(500)
             ck(sel,**k)
         pg.click=click
         LV=lambda s:pg.evaluate('s=>LEVELS[s.lv]?LEVELS[s.lv][s.id].toLowerCase():s.lv',s)
@@ -74,11 +74,11 @@ with P() as p:
         pg.reload();pg.wait_for_timeout(700);assert T('#name')==mine and T('#cnt')==before
         openc(mine);assert T('#name')==mine and not S()['make'];pg.wait_for_timeout(300);pg.screenshot(path=OUT/(name+'_open.png'),full_page=True)
         pg.click('#openlog');assert mine in T('#log') and 'By name' in T('#log');pg.wait_for_timeout(700);pg.screenshot(path=OUT/(name+'_hist2.png'));pg.click('#closelog')
-        pg.click('#next');assert LV(S())=='f'
+        pg.click('#l'+S()['from']);assert LV(S())=='f'
         for k in 'bcdef':
             pg.click('#l'+k)
             for _ in range(12):
-                s=S();assert pg.evaluate('s=>LEVELS[s.lv][s.id]',s)==k and pg.evaluate("k=>document.getElementById('l'+k).getAttribute('aria-pressed')",k)=='true';pg.click('#next')
+                s=S();assert pg.evaluate('s=>LEVELS[s.lv][s.id]',s)==k and pg.evaluate("k=>document.getElementById('l'+k).getAttribute('aria-pressed')",k)=='true';pg.click('#l'+k)
         # every stored puzzle set loads from its first and last entry
         assert pg.evaluate("()=>Object.values(PUZZLES).every(v=>[v.split(' ')[0],v.split(' ').at(-1)].every(t=>Code.read(t)))")
         print(name,'names, own shapes: passed',nm,L,waste,mine)

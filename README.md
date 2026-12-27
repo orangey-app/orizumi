@@ -18,7 +18,7 @@ A calm paper-folding puzzle. Fold a square sheet along lines through a grid of
 - Sound is optional: waves, and paper when you fold.
 - **By keyboard:** the board is one Tab stop. Arrow keys move between the points,
   Enter picks one, S (or *Other side*) switches the side that folds, and Enter folds.
-- **For low vision**, the Menu has *Plain paper*, which leaves the marbling out, and
+- **For low vision**, Menu → Settings has *Plain paper*, which leaves the marbling out, and
   *Bolder*, with larger, heavier text, thicker lines and bigger points. Both are on by
   themselves when the system asks for more contrast.
 
